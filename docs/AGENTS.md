@@ -1,9 +1,15 @@
 # AGENTS.md — Kulla ERP Manufacturing
 
 > Dibaca oleh setiap agent AI (dan developer) **sebelum** mengubah apa pun di repositori ini.
-> Status dokumen: **DRAFT v0.3** (24 Nov 2026) — keputusan D4, D5, D8, D9, D11 disetujui direktur; perubahan yang menyentuh kode framework tetap melalui gerbang bagian 3 dan persetujuan technical supervisor.
+> Status dokumen: **DRAFT v0.9** (24 Nov 2026) — keputusan D4, D5, D8, D9, D11 disetujui direktur; perubahan yang menyentuh kode framework tetap melalui gerbang bagian 3 dan persetujuan technical supervisor.
 > Perubahan v0.2: keputusan D1–D3, D6 diterapkan; ditambah retensi (7.15), kesiapan produksi (7.16), desain izin aksi sensitif (7.12b), dan penyimpanan file lokal sementara (7.10).
 > Perubahan v0.3: D4 (default retensi), D5 (izin aksi sensitif), D8 (pembulatan), D9 (bahasa UI), D11 (hapus QuestPDF) disetujui; ditambah 7.17 (bahasa), 7.18 (batas integrasi akuntansi), `DEP-002`, `DEP-003`, `UNT-008`, `RET-008`. D6, D7, D10 tetap terbuka dengan kriteria seleksi.
+> Perubahan v0.4: integrasi akuntansi **dibuang**; diganti ekspor Excel/CSV berpipa (7.18, `EXP-001` s.d. `EXP-006`); `ACC-001` s.d. `ACC-006` dihapus; D7 ditutup; bentuk fisik produk liquid, solid (dan semi-solid, perlu konfirmasi); rancangan tabel di `TECH_DESIGN.md`.
+> Perubahan v0.5: **penamaan tabel berawalan modul** (`tb_<modul>_*`, `rf_<modul>_*`; bagian 5, `DB-001` s.d. `DB-005`); modul **HRIS** menggantikan modul pendukung (7.19, `HRS-001` s.d. `HRS-008`); pengeluaran operasional pindah ke Finance.
+> Perubahan v0.6: perluasan awalan modul ke `rf_*` **disetujui**; keputusan HRIS: lembur dibayar lewat payroll, payroll hanya mencatat dan mengekspor (tanpa rumus pajak), absensi lewat impor berkas, kualifikasi personel menjadi syarat (`HRS-009` s.d. `HRS-011`); HRIS minimal masuk M2.
+> Perubahan v0.7: keputusan lanjutan 24 Nov 2026 diterapkan (harga satuan `(18,4)`, saldo awal lewat ledger, bobot manual, nomor batch produk jadi turunan, penggabungan batch bersyarat, aturan persetujuan dan kualifikasi lewat menu, termin maklon, toleransi kelebihan kirim, PPN dicatat, IDR saja); bagian 7.20 baru (`MFG-`, `DLV-006/007`, `FIN-001..005`, `ADM-001..003`, `PRC-001`, `QLT-007`, `DOC-010`); bagian 4.2 dirampingkan.
+> Perubahan v0.8: seluruh hal terbuka ditutup dengan keputusan sederhana untuk tahap pengembangan (hosting, skala, penyimpanan file, kategori produk, PO tanpa PR, label, PPN, default persetujuan, migrasi master); aturan `INF-009`, `LBL-005`, `FIN-006`, `PRC-002`, `ADM-004`, `MIG-001`; bagian 4.2 menjadi daftar tinjau ulang saat go-live.
+> Perubahan v0.9: kontrak API di `API_CONTRACT.md` menjadi acuan endpoint (bagian 6).
 > Bagian bertanda **[TERBUKA]** belum diputuskan: jangan diasumsikan, tanyakan.
 
 ## 0. Cara memakai file ini
@@ -78,26 +84,34 @@ Pekerjaan berjalan per **milestone** (bagian 9), melalui **code review**, dan di
 | Cache | **Redis** untuk cache dan rate limiting terdistribusi. Pengembangan: Redis di **Docker lokal** |
 | PDF | **Playwright for .NET + Chromium** (Apache-2.0 dan BSD, gratis). **QuestPDF dihapus** dari solusi hasil generate di awal M1 (`DEP-002`); lisensinya berbasis pendapatan dan bukan open source OSI |
 | Penyimpanan file | Sementara **folder lokal** di balik abstraksi `IFileStorage` (di luar `wwwroot`). Implementasi S3-compatible (mis. R2) menyusul lewat konfigurasi |
-| Presisi angka | `decimal(18,4)` kuantitas/bobot/volume; `decimal(18,6)` densitas; `decimal(18,2)` uang |
+| Presisi angka | `decimal(18,4)` kuantitas/bobot/volume dan **harga satuan**; `decimal(18,6)` densitas; `decimal(18,2)` uang total |
+| Industri dan produk | **Manufaktur barang konsumsi**; bentuk fisik liquid, semi-solid, dan solid. Kategori regulasi spesifik belum dikonfirmasi (4.2) |
+| Skala | **Satu pabrik** (skala pabrik); angka lini dan pengguna serentak belum diberikan |
 | Retensi | Default di 7.15 **disetujui** (10 tahun keuangan; 10 tahun batch/mutu dan tidak kurang dari kedaluwarsa + 1 tahun; dapat dikonfigurasi). Wajib dikonfirmasi QA sebelum go-live |
 | Izin aksi sensitif | Desain 7.12b **disetujui**: tabel izin aksi terpisah, kode aksi disimpan sebagai teks, dibangun bertahap |
 | Pembulatan | `MidpointRounding.AwayFromZero`, hanya di batas posting, dengan alokasi sisa (`UNT-007`, `UNT-008`) |
 | Bahasa UI | **Bahasa Indonesia** default; semua teks di resource file sejak M1 (7.17) |
-| Lingkungan | **Pengembangan lokal** saja saat ini, tetapi kode **wajib siap produksi** sejak awal (7.16). Hosting, lokasi data, dan software akuntansi **ditunda** |
+| Lingkungan | **Pengembangan lokal** saja saat ini, tetapi kode **wajib siap produksi** sejak awal (7.16). Hosting dan lokasi data **ditunda** |
+| Akuntansi | **Tidak ada integrasi.** Data keuangan keluar lewat **ekspor Excel atau CSV berdelimiter pipa (`\|`)** (7.18). Integrasi dapat ditambahkan nanti bila software ditentukan |
 | Referensi logika | PhoenixERPWebApp (bagian 10) |
 
-### 4.2 Keputusan terbuka [TERBUKA]
+### 4.2 Tinjau ulang saat go-live
 
-Jangan mengasumsikan jawabannya. Kriteria seleksi disediakan agar keputusan bisa diambil cepat saat informasinya ada.
+Tidak ada keputusan yang menghalangi pengembangan. Keputusan sederhana di bawah dipakai sekarang dan **ditinjau ulang** pada pemicu yang tertulis. Bila sebuah angka ternyata berbeda, cukup dikoreksi tanpa mengubah desain.
 
-| # | Pertanyaan | Status dan kriteria |
-|---|---|---|
-| D4-K | Konfirmasi retensi catatan batch menurut **kategori produk** (kosmetik, obat, pangan) | Default sudah berlaku. Konfirmasi QA/regulatory dan Finance **sebelum go-live**; angka hanya boleh diperpendek dengan persetujuan mereka (`RET-007`) |
-| D6 | Hosting dan lokasi data | Ditunda. **Arah:** seluruh sistem (database, file, backup, pemulihan bencana) di Indonesia (`RET-006`), dan tetap portabel (Docker). **Kriteria memilih lokasi server:** jaringan pabrik stabil dan ISP ganda → cloud/data center Indonesia; jaringan tidak andal → server di pabrik + backup di luar lokasi di Indonesia. Perlu: jumlah pabrik dan pengguna serentak, kualitas jaringan, kapasitas tim IT |
-| D7 | Software akuntansi dan batas peran AR/AP | Ditunda. **Arah:** aturan 7.18 berlaku. Perlu: nama/versi software, pemilik AR/AP saat ini, cara penerbitan faktur pajak; konfirmasi aturan pembulatan pajak bersama Finance |
-| D10 | Penyimpanan objek produksi (R2 atau lainnya) | Setelah tersedia. **Daftar seleksi:** kompatibilitas S3 (put/get, multipart, URL bertanda tangan), **versioning dan retensi/object lock**, enkripsi saat disimpan dan transit, lokasi data (dokumen keuangan harus di Indonesia), SLA, biaya keluar data, log akses |
+| # | Topik | Keputusan sekarang | Ditinjau ulang bila |
+|---|---|---|---|
+| K1 | Hosting dan lokasi data (D6) | **Satu server di jaringan pabrik (LAN)** dengan Docker Compose (aplikasi, SQL Server, Redis, worker PDF). Backup harian terenkripsi ke lokasi kedua di Indonesia. Internet hanya untuk backup dan pembaruan (`INF-009`) | Lebih dari satu pabrik, atau jaringan LAN tidak memadai |
+| K2 | Skala (Q-04) | Asumsi: **1 pabrik, hingga 3 lini, 50 pengguna terdaftar, 25 serentak**. Tidak ada HA atau multi-instance | Angka sebenarnya melebihi asumsi |
+| K3 | Penyimpanan file (D10) | **Folder lokal di server** di balik `IFileStorage`, ikut backup. Penyimpanan S3-compatible tidak dibutuhkan sekarang | Multi-lokasi atau kebutuhan retensi tak-terubah di level penyimpanan |
+| K4 | Kategori regulasi (D4-K, Q-01) | **Barang konsumsi umum:** retensi default 7.15 berlaku; sampel pertinggal dan sertifikat analisis produk jadi opsional (`QLT-007`) | Ada izin edar atau sertifikasi spesifik (mis. kosmetik atau pangan) |
+| K5 | PO tanpa PR dan diskon (TQ-23) | PO tanpa PR **diizinkan** dengan alasan dan persetujuan; dapat dimatikan lewat pengaturan (`PRC-002`). **Tanpa diskon** pada fase ini | Finance atau Sales membutuhkan diskon |
+| K6 | Printer dan ukuran label (Q-19) | Printer thermal label biasa, **cetak dari PDF lewat browser** (tanpa driver khusus atau ZPL). Tiga ukuran (`LBL-005`) | Volume cetak menuntut cetak langsung |
+| K7 | PPN | Dihitung otomatis dari tarif kode pajak per baris dan **dicatat**; tidak diedit manual (`FIN-006`) | Software akuntansi ditentukan |
+| K8 | Default persetujuan | Satu tingkat per jenis dokumen ke grup "Manajer <departemen>" (`ADM-004`) | Angka ambang tersedia |
+| K9 | Migrasi master dan formula (Q-21) | **Templat impor Excel** untuk master; formula diinput lewat UI; stok lewat opname penuh (`MIG-001`) | Jumlah data awal sangat besar |
 
-**Sudah diputuskan (v0.3):** D4 (default), D5, D8, D9, D11. Lihat 4.1.
+**Sudah diputuskan sebelumnya:** D4 (default), D5, D7 (ekspor berkas), D8, D9, D11, dan seluruh keputusan 24 November 2026 yang tercatat di 4.1, 7.x, dan `TECH_DESIGN.md`.
 
 ## 5. Struktur solusi dan penamaan
 
@@ -121,16 +135,35 @@ Usulan nama database: `kulla_db` dan `kulla_log_audit` (dikonfirmasi saat genera
 - Playwright: Chromium dipasang lewat langkah instalasi browser Playwright setelah build (paket NuGet saja tidak membawanya).
 - Kredensial lokal tidak di-commit. Aturan 7.16 berlaku sejak hari pertama walau belum ada server produksi.
 
-**Penamaan tabel** mengikuti RyzCore berdasarkan *peran*, dengan nama domain di belakangnya:
+### Penamaan tabel
 
-| Prefix | Peran | Contoh |
+Tabel Kulla memakai awalan **peran** lalu **kode modul pemilik**, sehingga asal dan tanggung jawab tabel terbaca dari namanya.
+
+| Pola | Peran | Contoh |
 |---|---|---|
-| `rf_` | Master/referensi (dikelola lewat parameter maintenance) | `rf_item`, `rf_customer`, `rf_uom` |
-| `tb_` | Transaksi | `tb_sales_order`, `tb_stock_ledger` |
-| `temp_` | Staging maker-checker | mengikuti pola bawaan |
-| `um_` | Pengguna dan akses | bawaan RyzCore |
+| `tb_<modul>_<entitas>` | Transaksi dan dokumen | `tb_sls_order`, `tb_prc_stock_ledger`, `tb_hris_leave_request` |
+| `rf_<modul>_<entitas>` | Master dan referensi (parameter maintenance) | `rf_prc_item`, `rf_sls_customer`, `rf_hris_shift` |
+| `enum_<nama>` | Enumerasi referensi | `enum_quality_status` |
+| `temp_<nama>_pending` | Staging maker-checker (pola bawaan) | mengikuti RyzCore |
+| `um_*` | Pengguna dan akses (bawaan RyzCore; hanya ditambah `um_group_menu_action`, `um_group_data_scope`) | |
 
-Nama final untuk tabel manufaktur ditetapkan di SRS; agent tidak membuat nama sendiri tanpa usulan yang disetujui.
+**Kode modul:**
+
+| Kode | Modul | Kode | Modul |
+|---|---|---|---|
+| `adm` | Administrasi (persetujuan, tanda tangan, riwayat, idempotency, retensi) | `qms` | Quality |
+| `doc` | Dokumen, file, label QR, ekspor | `dlv` | Delivery |
+| `prc` | Procurement dan gudang (termasuk stok, lot, wadah, master item dan lokasi) | `fin` | Finance operasional |
+| `mfg` | Produksi | `hris` | Sumber daya manusia |
+| `sls` | Sales dan produk | | |
+
+- `DB-001` Setiap tabel baru Kulla memakai pola di atas. Tabel bawaan RyzCore (`um_*`, `tb_audit_trail`, `tb_log`, `tb_notification`, `tb_parameter_system*`, `rf_default_value`, dan seterusnya) **tidak diganti nama**.
+- `DB-002` Modul pemilik adalah **satu-satunya penulis** tabelnya. Modul lain membaca lewat layanan atau query service, tidak menulis langsung.
+- `DB-003` Tabel stok (`tb_prc_stock_*`) hanya ditulis oleh `StockPostingService` (`STK-002`); tabel saldo cuti (`tb_hris_leave_*`) hanya oleh layanan posting cuti (`HRS-001`).
+- `DB-004` Nama tabel dan kolom berbahasa Inggris, `lower_snake_case`. Nama tidak mengulang kode modul di tengah (mis. `tb_sls_order`, bukan `tb_sls_sales_order`).
+- `DB-005` Master yang dipakai banyak modul (item, lokasi, satuan) dimiliki modul yang menulisnya (`prc`); modul lain merujuk dengan FK.
+
+Rancangan tabel lengkap ada di `TECH_DESIGN.md`. Nama final tabel baru tetap diajukan lewat gerbang bagian 3.
 
 ## 6. Aturan RyzCore yang berlaku penuh
 
@@ -149,6 +182,7 @@ Ringkasan saja; sumbernya skill RyzCore. Jika berbeda, skill menang.
 - Halaman data dan dialog mengikuti pola baku User/Group/Role (breadcrumb dan heading di luar kartu, kolom Actions di kiri, `PermissionGate` pada tiap aksi, dialog dua kolom, `MudSwitch` di bawah semua field).
 - Jangan menelan exception. Jika ditangani, panggil `IErrorLogService.LogAsync`; jika tidak, biarkan naik ke `ApiExceptionMiddleware`. Jangan mencatat dua kali.
 - Jangan menulis baris `tb_audit_trail` manual untuk CRUD biasa.
+- Endpoint baru mengikuti **`API_CONTRACT.md`** (amplop, paginasi dengan daftar putih, izin menu dan aksi sensitif, `Idempotency-Key`, `rowVersion`, kode kesalahan bisnis). Perubahan kontrak tidak boleh memutus klien Blazor.
 - Jangan mengklaim build, migration, login, atau tes berhasil jika tidak dijalankan.
 
 ## 7. Perluasan Kulla di atas RyzCore
@@ -161,7 +195,7 @@ RyzCore adalah kerangka administrasi dan CRUD. Ia **tidak** punya ledger stok, k
 - `UNT-002` Setiap item punya satu **satuan dasar** untuk penyimpanan. Satuan lain hanya untuk input dan tampilan, dikonversi lewat tabel konversi.
 - `UNT-003` Konversi massa↔volume memakai **densitas per batch**, disimpan bersama batch dan ikut di snapshot dokumen.
 - `UNT-004` Aturan pembulatan hanya ada di **satu tempat** (helper bersama), tidak tersebar di service.
-- `UNT-005` **Presisi final:** kuantitas, bobot, dan volume `decimal(18,4)`; densitas `decimal(18,6)`; uang `decimal(18,2)`.
+- `UNT-005` **Presisi final:** kuantitas, bobot, dan volume `decimal(18,4)`; **harga satuan `decimal(18,4)`**; densitas `decimal(18,6)`; uang total `decimal(18,2)`.
 - `UNT-006` Setiap properti `decimal` bisnis mendeklarasikan presisi **secara eksplisit** lewat konfigurasi terpusat (mapping EF dan kolom). Jangan mengandalkan presisi bawaan EF.
 - `UNT-007` Perhitungan antara memakai presisi penuh. Pembulatan hanya di batas yang ditetapkan (saat **posting**) lewat helper tunggal dengan `MidpointRounding.AwayFromZero` (**disetujui**, D8). Pembulatan pajak mengikuti ketentuan pajak dan software akuntansi; konfirmasi bersama Finance saat D7 diputuskan.
 - `UNT-008` Saat suatu nilai **dibagi** (invoice parsial, skala formula/BOM, alokasi biaya), gunakan **alokasi sisa** (largest remainder) agar jumlah bagian selalu sama dengan totalnya. Tidak boleh ada selisih pembulatan yang menggantung.
@@ -176,6 +210,7 @@ RyzCore adalah kerangka administrasi dan CRUD. Ia **tidak** punya ledger stok, k
 - `STK-006` Reservasi mengurangi saldo *tersedia* tanpa mengubah fisik; reservasi punya pemilik (perintah kerja/DO) dan dilepas otomatis saat selesai atau dibatalkan.
 - `STK-007` Pengeluaran mengikuti **FEFO** (kedaluwarsa terdekat lebih dulu), kecuali ada alasan tercatat.
 - `STK-008` Jangan menghitung saldo dengan menjumlahkan baris dokumen ad hoc di query tampilan. Gunakan proyeksi saldo atau ledger.
+- `STK-009` **Saldo awal** masuk sebagai transaksi `OPENING_BALANCE` hasil **opname penuh** (`tb_prc_stock_count` bertipe `OPENING`), lewat `StockPostingService`. Tidak ada input langsung ke saldo.
 
 ### 7.3 Status mutu
 
@@ -185,6 +220,7 @@ RyzCore adalah kerangka administrasi dan CRUD. Ia **tidak** punya ledger stok, k
 - `QLT-004` Hasil uji di luar spesifikasi (OOS) otomatis menahan batch dan membuat investigasi.
 - `QLT-005` Status mutu **tidak di-cache**. Perubahan Hold dari QA berlaku seketika.
 - `QLT-006` Spesifikasi dan formula **berversi**; hanya versi yang disetujui yang dapat dipakai SPK baru.
+- `QLT-007` Sampel pertinggal dan sertifikat analisis produk jadi bersifat **opsional lewat flag** (`rf_prc_item.requires_retain_sample`, `rf_sls_customer.requires_fg_coa`) sampai kategori regulasi spesifik dikonfirmasi; default tidak wajib.
 
 ### 7.4 WIP, drum, dan pemakaian parsial
 
@@ -195,6 +231,7 @@ RyzCore adalah kerangka administrasi dan CRUD. Ia **tidak** punya ledger stok, k
 - `WIP-005` Penggabungan batch mencatat relasi **induk-anak** agar ketertelusuran tidak putus.
 - `WIP-006` Ada batas waktu simpan (hold time). Peringatan sebelum habis; setelahnya terblokir kecuali keputusan QA tercatat.
 - `WIP-007` Rekonsiliasi per tahap: masuk = terpakai + reject + sisa. Selisih di atas ambang memicu investigasi.
+- `WIP-008` **Penggabungan batch atau drum** hanya untuk produk bulk yang sama, berstatus Lolos, dan dengan persetujuan QA; relasi induk-anak tercatat (`WIP-005`).
 
 ### 7.5 Ketertelusuran
 
@@ -334,7 +371,7 @@ Default ini **disetujui** (D4) tetapi **wajib dikonfirmasi QA/regulatory dan Fin
 | 9. Data sementara | Pratinjau/DRAFT PDF, ekspor sementara, berkas karantina yang ditolak | 30 hari | Tanggal dibuat |
 | 10. Riwayat job dan cache | Riwayat job Hangfire; Redis | Job 30 hari; Redis sementara (tidak dihitung retensi) | — |
 
-- `RET-001` Retensi dikonfigurasi **per kelas lewat parameter maintenance** (usulan tabel `rf_retention_policy`; nama final di SRS), bukan angka di kode.
+- `RET-001` Retensi dikonfigurasi **per kelas lewat parameter maintenance** (usulan tabel `rf_adm_retention_policy`; nama final di SRS), bukan angka di kode.
 - `RET-002` Dilarang menghapus fisik data sebelum masa retensi berakhir. Setelah berakhir, penghapusan atau anonimisasi hanya lewat job terjadwal yang disetujui, tercatat, dan dapat diaudit.
 - `RET-003` **Legal hold:** data yang terkait investigasi, recall, komplain terbuka, pemeriksaan pajak, atau sengketa tidak boleh dihapus walau masa retensinya habis.
 - `RET-004` Usulan hot/cold: data aktif 2 tahun di database utama, selebihnya diarsipkan. Arsip tetap dapat dicari dan dicetak ulang identik (snapshot), dan tidak boleh memutus ketertelusuran (`TRC-003`).
@@ -363,32 +400,85 @@ Pengembangan saat ini hanya lokal, tetapi kode harus bisa di-hosting ke produksi
 ### 7.17 Bahasa dan lokalisasi
 
 - `I18N-001` Bahasa UI default **Bahasa Indonesia** (D9).
-- `I18N-002` Semua teks yang tampil ke pengguna (label, pesan, tombol, judul) berada di **resource file**; tidak ada string yang ditulis langsung di halaman Razor atau service. Teks bawaan RyzCore diperiksa dan diterjemahkan sebagai bagian dari M1.
+- `I18N-002` Semua teks yang tampil ke pengguna (label, pesan, tombol, judul) berada di **resource file**; tidak ada string yang ditulis langsung di halaman Razor atau service. Teks bawaan RyzCore diperiksa dan diterjemahkan sebagai bagian dari M1. **Catatan RyzCore 0.1.4:** UI menyediakan `LanguageService` (default `en`, tombol EN/ID) dan katalog `UiStrings`; teks Kulla ditambahkan ke katalog itu dan bahasa default diubah ke `id` lewat proposal (`TASKS.md` P2-01), bukan memakai resource file terpisah.
 - `I18N-003` Respons API yang bisa ditindaklanjuti klien membawa **kode kesalahan yang stabil**; pesan ditampilkan dari resource sesuai bahasa.
 - `I18N-004` Template PDF memiliki pengaturan **bahasa per dokumen/customer** (customer maklon luar negeri dapat membutuhkan bahasa Inggris). Bahasa dokumen tercatat di snapshot (`DOC-001`).
 - `I18N-005` Format angka dan tanggal mengikuti budaya yang dikonfigurasi (default `id-ID`); **penyimpanan dan API tetap invariant** (angka desimal berformat baku, waktu UTC).
 
-### 7.18 Batas integrasi akuntansi
+### 7.18 Ekspor data keuangan (pengganti integrasi akuntansi)
 
-Berlaku walau software akuntansi belum ditentukan (D7).
+Software akuntansi belum ditentukan, sehingga **tidak ada integrasi**. Data keuangan keluar dari Kulla lewat ekspor berkas.
 
-- `ACC-001` **Satu pemilik per data.** Software akuntansi memiliki buku besar, COA, dan pajak. Kulla memiliki dokumen operasional: PO, penerimaan, stok, SO, DO, invoice operasional/parsial, dan pembayaran yang diterima. Kulla **tidak membangun buku besar penuh**.
-- `ACC-002` Semua komunikasi ke akuntansi lewat kontrak `IAccountingGateway` dengan **outbox**. Kode di modul bisnis tidak mengenal produk akuntansi tertentu.
-- `ACC-003` Tahap awal **berbasis file** (ekspor/impor sesuai format software), API menyusul bila tersedia.
-- `ACC-004` Kode pemetaan (pelanggan, pemasok, item, akun) disimpan di Kulla. Master COA dan pajak dikelola di akuntansi.
-- `ACC-005` Kegagalan integrasi **tidak membatalkan** transaksi operasional. Pengiriman tertunda, dicoba ulang (idempoten), dan terlihat di daftar kerja.
-- `ACC-006` Wajib ada **laporan rekonsiliasi** Kulla vs akuntansi per periode.
+- `EXP-001` Format ekspor: **Excel (XLSX)** atau **CSV berdelimiter pipa (`|`)**, UTF-8, dengan pengaturan header, pemisah desimal, dan format tanggal per templat.
+- `EXP-002` Templat ekspor **dikonfigurasi** (`rf_doc_export_template`): urutan kolom, sumber field, dan judul dapat diubah tanpa perubahan kode.
+- `EXP-003` Setiap ekspor tercatat (`tb_doc_export`): periode, jumlah baris, **total kontrol**, checksum berkas, pelaku, dan waktu. Ekspor ulang menggantikan ekspor sebelumnya dan terlihat sebagai pengganti.
+- `EXP-004` Setiap dokumen yang diekspor ditandai (`tb_doc_export_item`) sehingga dapat dijawab "sudah diekspor atau belum".
+- `EXP-005` Ekspor tidak mengubah dokumen dan tidak membatalkan transaksi operasional bila gagal; ekspor dapat diulang tanpa duplikasi.
+- `EXP-006` Pengganti rekonsiliasi: laporan **status ekspor dan total kontrol** per periode. Dokumen yang sudah diekspor dikoreksi lewat dokumen koreksi (nota kredit/debit), bukan dengan mengubah dokumen asal.
+- `EXP-007` Satu pemilik per data: Kulla memegang dokumen operasional (PO, penerimaan, stok, SO, DO, invoice, pembayaran). Kulla tidak membangun buku besar, COA, atau pelaporan pajak.
+- `EXP-008` Penguncian periode dikelola lokal (`tb_fin_period`) karena tidak ada sumber status periode dari akuntansi.
+
+### 7.19 Aturan HRIS
+
+Berlaku untuk modul HRIS (M6). Logika bisnis diambil dari modul HRIS PhoenixERP dan disesuaikan; kode Phoenix tidak disalin (bagian 10).
+
+- `HRS-001` Saldo cuti adalah **hasil hitung dari buku besar cuti** yang tidak dapat diubah. Tabel saldo adalah proyeksi yang hanya diubah oleh layanan posting cuti dalam transaksi yang sama (`DB-003`).
+- `HRS-002` Saldo cuti **tidak boleh negatif** untuk jenis cuti yang mengurangi saldo. Kekurangan saldo berarti pengajuan ditolak, bukan sisa hari yang diabaikan.
+- `HRS-003` Payroll berstatus **Disetujui** tidak dapat diubah. Koreksi lewat penyesuaian di periode berikutnya.
+- `HRS-004` Profil gaji **berversi menurut tanggal efektif** dan tidak boleh tumpang tindih. Payroll memakai profil yang berlaku pada periode tersebut.
+- `HRS-005` Data pribadi dan gaji hanya terlihat oleh `VIEW_CONFIDENTIAL`, dibatasi di server (`SEC-004`). Daftar hanya menampilkan data minimal. Perlindungan: **enkripsi database dan masking di aplikasi**; tidak ada enkripsi kolom.
+- `HRS-006` Karyawan **tidak dihapus**. Terminasi menonaktifkan karyawan dan akun penggunanya (`RET-008`).
+- `HRS-007` Hasil payroll disimpan sebagai **baris komponen**, bukan kolom tetap per komponen.
+- `HRS-008` Log absensi mentah **tidak diubah**. Koreksi berupa log manual beralasan lalu rekap dihitung ulang; rekap terkunci setelah payroll periode itu diproses. Sumber log hanya **impor berkas** dan input manual beralasan; tidak ada perangkat atau aplikasi mobile pada tahap ini.
+- `HRS-009` **Pajak penghasilan tidak dihitung** di Kulla. Payroll hanya mencatat dan mengekspor; nilai pajak dimasukkan atau diimpor sebagai komponen manual dan ikut diekspor (`EXP-001`). Potongan jaminan sosial hanya memakai aturan persentase berbatas yang dikonfigurasi, bila dipakai.
+- `HRS-010` **Kualifikasi personel adalah syarat.** Aksi produksi dan mutu yang tercantum di `rf_hris_qualification_requirement` (timbang, verifikasi, langkah mixing, filling, packing, input dan approval hasil uji, Rilis QA, verifikasi line clearance) ditolak **di server** bila personel tidak memiliki kualifikasi aktif. Tidak ada bypass, termasuk super-admin (`SEC-006`). Setiap penolakan tercatat. Pemeriksaan hanya lewat `QualificationService.Require`.
+- `HRS-011` **Lembur dibayar lewat payroll** dan hanya diproses sekali. Tidak ada konversi menjadi hari libur pengganti.
+
+### 7.20 Aturan operasional hasil keputusan
+
+Aturan berikut berasal dari keputusan 24 November 2026 dan berlaku bersama aturan modul lain.
+
+**Produksi**
+- `MFG-001` **Start** terjadi pada tindakan sah pertama setelah line clearance terverifikasi; **Finish** pada konfirmasi hasil aktual. Waktu dari server (`TRX-007`).
+- `MFG-002` Input bobot **manual adalah jalur normal**; alasan per input tidak wajib. Bahan kritis (`is_critical`) **wajib diverifikasi orang kedua**. Integrasi timbangan adalah fase lanjut.
+- `MFG-003` Batch produk jadi memiliki **nomor sendiri yang diturunkan dari nomor batch bulk** (bulk utama + urutan filling). Satu bulk dapat menghasilkan banyak batch produk jadi, dan hubungannya tercatat di `tb_mfg_batch_consumption`.
+
+**Pengadaan dan gudang**
+- `PRC-001` Pemasok berstatus `BLOCKED` tidak dapat dipakai pada PO; `CONDITIONAL` memberi peringatan.
+
+**Delivery**
+- `DLV-006` DO tanpa SO memiliki batas waktu pengaitan **default 14 hari**, dapat dikonfigurasi lewat `rf_adm_setting`. Satu DO boleh dikaitkan ke beberapa SO **dengan persetujuan**.
+- `DLV-007` Toleransi kelebihan kirim ditetapkan **per customer**, default 0 (`rf_sls_customer.over_delivery_tolerance_pct`).
+
+**Finance**
+- `FIN-001` Produk sendiri ditagih **per pengiriman**; maklon **per termin** (`tb_sls_order_termin`), dan uang muka berupa termin tipe `ADVANCE`. **Faktur pajak berada di luar Kulla.**
+- `FIN-002` **IDR saja.** PPN **dicatat** per baris dengan kode pajak dan tarif; Kulla tidak menerbitkan faktur pajak atau melapor pajak. Diskon penjualan di luar lingkup awal.
+- `FIN-003` **Clearance** pembayaran ditandai **manual** oleh Finance dengan tanggal clear.
+- `FIN-004` Batas kredit customer hanya **peringatan** pada SO dan DO, bukan blokir.
+- `FIN-005` Templat ekspor bersifat generik; kolomnya disusun Finance lewat menu (`rf_doc_export_template`).
+
+**Administrasi dan dokumen**
+- `ADM-001` Aturan persetujuan (`rf_adm_approval_rule`) dan pemetaan kualifikasi (`rf_hris_qualification_requirement`) **diisi lewat menu** oleh pengguna yang diberi hak akses menu itu (maker-checker). Tanpa aturan persetujuan berlaku **default satu tingkat** ke grup penyetuju yang ditetapkan per jenis dokumen; dokumen tanpa grup penyetuju tidak dapat diajukan.
+- `ADM-002` Penomoran **tanpa celah** untuk `INV`, `DO`, `SPK`, dan `GRN` (`rf_doc_type.allow_gap = 0`).
+- `ADM-003` M1 memakai kata sandi dengan kebijakan dan **autentikasi ulang saat tanda tangan**; MFA ditunda.
+- `INF-009` **Baseline deployment:** satu server dengan Docker Compose (aplikasi API, Blazor, SQL Server, Redis, worker PDF), backup harian terenkripsi ke lokasi kedua di Indonesia, pemulihan diuji berkala. Tidak ada multi-instance pada fase ini. `PRD-001` s.d. `PRD-009` tetap berlaku.
+- `LBL-005` Label dicetak dari **PDF lewat browser** ke printer thermal biasa. Tiga ukuran: **Besar 100×150 mm** (drum, IBC, palet), **Sedang 100×70 mm** (karton, wadah tertimbang), **Kecil 60×40 mm** (lokasi, wadah kecil). Label memuat QR (`LBL-001`) dan data statis (item, lot atau batch, nominal, kedaluwarsa); **status mutu tidak dicetak di label QR** karena berubah. Status ditandai **stiker status berwarna terpisah** yang dicetak saat keputusan mutu.
+- `FIN-006` PPN dihitung otomatis dari tarif `rf_fin_tax_code` per baris, dibulatkan per baris (`UNT-007`), dicatat, dan tidak diedit manual. Tidak ada tarif yang ditulis di kode.
+- `PRC-002` PO tanpa PR **diizinkan** dengan alasan tercatat dan persetujuan; dapat dimatikan lewat `rf_adm_setting` (`PRC.ALLOW_PO_WITHOUT_PR`, default 1).
+- `ADM-004` Seed awal aturan persetujuan: **satu tingkat** per jenis dokumen ke grup "Manajer <departemen>" (Sales untuk SO, Purchasing untuk PR dan PO, Produksi untuk SPK, Gudang untuk penyesuaian stok, QA untuk Rilis, Finance untuk invoice dan pembayaran). Anggota grup ditetapkan admin; ambang diisi kemudian lewat menu (`ADM-001`).
+- `MIG-001` Data awal masuk lewat **templat impor Excel** (item, pemasok, customer, lokasi, daftar harga, karyawan) dengan alat impor generik: validasi baris, penolakan baris yang dapat diunduh, checksum berkas, idempoten. Formula diinput lewat UI. Stok lewat opname penuh (`STK-009`).
+- `DOC-010` Selama formulir resmi belum ada, dokumen memakai **formulir sederhana bertata letak standar** (templat berversi). Formulir resmi menggantikannya lewat versi templat baru tanpa mengubah data. Rancangan 15 dokumen ada di `DOCUMENT_FORMS.md`.
 
 ## 8. Modul dan urutan milestone
 
 | Milestone | Isi | Catatan |
 |---|---|---|
 | **M1 Fondasi** | Administrasi, master data, buku besar stok, label QR, mesin dokumen, `IFileStorage` (Local), konfigurasi retensi, izin aksi sensitif (D5), baseline kesiapan produksi (7.16), resource bahasa (7.17), penghapusan QuestPDF dan audit lisensi (`DEP-002`, `DEP-003`) | Semua modul bersandar di sini; jangan membangun modul bisnis sebelum konvensi bagian 7 siap |
-| **M2 Bahan & produksi inti** | Procurement dan gudang (PR, PO, penerimaan parsial, karantina), formula/BOM berversi, SPK, timbang, mixing, WIP | Sumber risiko terbesar |
+| **M2 Bahan & produksi inti** | Procurement dan gudang (PR, PO, penerimaan parsial, karantina), formula/BOM berversi, SPK, timbang, mixing, WIP, QC bahan masuk (minimal), **HRIS minimal: karyawan, pelatihan, dan kualifikasi personel sebagai syarat aksi (`HRS-010`)** | Sumber risiko terbesar |
 | **M3 Mutu & penyelesaian produk** | Quality (QC/QA, Deviasi, CAPA, komplain), filling, packing, rilis QA | |
 | **M4 Komersial** | Sales Order, Delivery (parsial, DO sebelum SO), invoice parsial | |
-| **M5 Keuangan & integrasi** | AR/AP, pembayaran, rekonsiliasi dengan akuntansi existing | Bergantung D7 |
-| **M6 Pendukung** | HR, absensi, payroll, pengeluaran operasional | Bisa menyusul |
+| **M5 Keuangan & ekspor** | Invoice parsial, AR/AP, pembayaran, clearance, ekspor Excel/CSV berpipa, penguncian periode, pengeluaran operasional | Tidak bergantung software akuntansi |
+| **M6 HRIS** | Data karyawan lengkap dan kontrak, jadwal dan impor absensi, cuti, lembur, payroll (catat dan ekspor), pinjaman, sanksi, terminasi | Bisa menyusul |
 
 Agent tidak mengerjakan milestone di luar yang sedang disetujui.
 

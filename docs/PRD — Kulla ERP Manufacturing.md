@@ -1,12 +1,12 @@
 # PRD — Kulla ERP Manufacturing
 
-Draft 0.1 · 24 November 2026 · Pemilik produk: Direktur · Rujukan teknis: AGENTS.md v0.3
+Draft 0.2 · 24 November 2026 · Pemilik produk: Direktur · Rujukan teknis: AGENTS.md v0.3
 
 ## 0. Informasi dokumen
 
 | Item | Isi |
 | --- | --- |
-| Produk | Kulla ERP Manufacturing: aplikasi web terintegrasi untuk manufaktur produk liquid dan semi-solid |
+| Produk | Kulla ERP Manufacturing: aplikasi web terintegrasi untuk manufaktur barang konsumsi liquid, semi-solid, dan solid |
 | Status | **Draft untuk ditinjau.** Belum disetujui |
 | Baseline kode | RyzCore (.NET 10, Blazor WebAssembly, SQL Server) |
 | Referensi logika | PhoenixERPWebApp (Finance dan HRIS), hanya untuk logika bisnis |
@@ -15,7 +15,7 @@ Draft 0.1 · 24 November 2026 · Pemilik produk: Direktur · Rujukan teknis: AGE
 
 **Cara membaca dokumen ini**
 
-- **ID kebutuhan:** `FR-<MODUL>-<nomor>`, dengan kode modul SLS, PRC, MFG, QMS, DLV, FIN, SUP, DOC, ADM. Kriteria penerimaan memakai `AC-<MODUL>-<nomor>`.
+- **ID kebutuhan:** `FR-<MODUL>-<nomor>`, dengan kode modul SLS, PRC, MFG, QMS, DLV, FIN, HRIS, DOC, ADM. Kriteria penerimaan memakai `AC-<MODUL>-<nomor>`.
 - **Prioritas dan milestone** ditulis dalam kurung siku, mis. `[M2/Must]`. Prioritas memakai Must, Should, Could. Milestone M1 sampai M6 mengikuti bagian 9.
 - **\[TERBUKA\]** berarti belum diputuskan dan tidak boleh diasumsikan. **\[ASUMSI\]** berarti dugaan kerja yang perlu dikonfirmasi.
 - Angka target bertanda **(usulan)** adalah titik awal diskusi, bukan komitmen.
@@ -24,7 +24,7 @@ Draft 0.1 · 24 November 2026 · Pemilik produk: Direktur · Rujukan teknis: AGE
 
 ### 1.1 Masalah yang diselesaikan
 
-Produksi liquid dan semi-solid memakai bahan yang diterima per lot, ditimbang, dicampur menjadi bulk, disimpan di drum, lalu diisikan ke berbagai kemasan dan merek. Tanpa sistem terintegrasi, risikonya konkret:
+Produksi liquid, semi-solid, dan solid memakai bahan yang diterima per lot, ditimbang, dicampur menjadi bulk, disimpan di drum, lalu diisikan ke berbagai kemasan dan merek. Tanpa sistem terintegrasi, risikonya konkret:
 
 - saldo bahan dan drum berbeda antara gudang, produksi, dan keuangan;
 - pemakaian parsial dan sisa bahan tidak tercatat, sehingga stok "hilang";
@@ -63,21 +63,21 @@ Produksi liquid dan semi-solid memakai bahan yang diterima per lot, ditimbang, d
 
 ### 2.1 Dalam lingkup
 
-Sembilan kelompok modul: Sales dan produk, Procurement dan gudang, Produksi, Quality, Delivery, Finance operasional, Modul pendukung (HR, absensi, payroll, pengeluaran operasional), Dokumen dan laporan, Administrasi. Perinciannya ada di bagian 7.
+Sembilan kelompok modul: Sales dan produk, Procurement dan gudang, Produksi, Quality, Delivery, Finance operasional (termasuk pengeluaran operasional), HRIS (karyawan, kontrak, jadwal dan absensi, cuti, lembur, payroll, pelatihan, dan kualifikasi personel), Dokumen dan laporan, Administrasi. Perinciannya ada di bagian 7.
 
 ### 2.2 Di luar lingkup (awal)
 
-- Buku besar penuh, COA, dan pelaporan pajak: tetap di software akuntansi existing (`ACC-001`).
+- Buku besar penuh, COA, dan pelaporan pajak: di luar Kulla; data keuangan keluar lewat ekspor berkas (`EXP-007`).
 - Pengembangan formula (R&D) di luar pengelolaan formula yang sudah disetujui.
 - Integrasi mesin otomatis (PLC/SCADA/MES). Integrasi timbangan digital adalah **\[TERBUKA\]**.
-- Aplikasi mobile native (keputusan: web app).
+- Aplikasi mobile native (keputusan: web app). Penilaian kinerja (PDR), dokumen legal karyawan, dan rekrutmen dari modul HRIS Phoenix tidak dalam lingkup awal.
 - Pemeliharaan mesin, kalibrasi alat, dan studi stabilitas **\[TERBUKA\]** apakah masuk fase berikutnya.
 - Penjualan ekspor dan dokumen kepabeanan **\[TERBUKA\]**.
 
 ### 2.3 Asumsi kerja
 
 - **\[ASUMSI\]** Satu pabrik pada tahun pertama; multi-pabrik diperhitungkan di desain data tetapi tidak dibangun.
-- **\[ASUMSI\]** Produk berkategori kosmetik, obat, atau pangan; kategori belum dikonfirmasi dan menentukan tingkat validasi serta retensi catatan batch.
+- **\[ASUMSI\]** Bentuk fisik produk: liquid, semi-solid, dan solid. Industri: manufaktur barang konsumsi. Kategori regulasi spesifik belum dikonfirmasi dan menentukan tingkat validasi serta retensi catatan batch.
 - **\[ASUMSI\]** Pengguna lantai produksi memakai tablet atau terminal genggam dengan pemindai bergaya keyboard.
 - **\[ASUMSI\]** Jumlah pengguna serentak dan jumlah lini belum diketahui; dikonfirmasi sebelum SRS.
 
@@ -176,6 +176,28 @@ X. PENGECUALIAN  Deviasi, OOS, CAPA, Komplain, Recall, Rework, Retur, Pemusnahan
 
 Gudang bahan baku, gudang kemasan, area WIP, gudang barang jadi, area karantina, dan area reject dimodelkan sebagai **lokasi dan zona** pada modul Procurement dan gudang. Status mutu (Karantina, Lolos, dan seterusnya) adalah atribut stok, **bukan** lokasi, sehingga satu mesin status melayani bahan, WIP, dan produk jadi.
 
+### 4.6 Alur pendukung SDM (HRIS)
+
+Alur SDM berjalan paralel dengan alur utama. Ia menyuplai tiga hal ke produksi: identitas dan atasan langsung untuk persetujuan, jadwal dan lembur untuk SPK, serta kualifikasi personel untuk langkah khusus.
+
+```text
+H01 Onboarding dan kontrak -> H02 Jadwal shift dan absensi harian
+  -> H03 Cuti dan lembur (pengajuan, persetujuan atasan, saldo)
+  -> H04 Penggajian bulanan (cutoff, hitung, setujui, bayar, ekspor)
+H05 Pelatihan dan kualifikasi personel   (menyuplai T05, T08, T13, T14)
+H06 Mutasi, sanksi, delegasi wewenang  -> H07 Terminasi (akun dinonaktifkan)
+```
+
+| ID | Tahap | Input | Output | Keterkaitan dengan alur utama |
+| --- | --- | --- | --- | --- |
+| H01 | Onboarding dan kontrak | Data karyawan, kontrak | Karyawan aktif, akun pengguna terhubung | Atasan langsung dipakai pada semua persetujuan |
+| H02 | Jadwal shift dan absensi | Shift, roster, data kehadiran | Rekap harian | Jadwal produksi (T07 sampai T12) |
+| H03 | Cuti dan lembur | Pengajuan, saldo cuti | Cuti dan lembur disetujui, saldo cuti | Lembur dapat ditautkan ke SPK |
+| H04 | Penggajian bulanan | Absensi, lembur, pinjaman, profil gaji | Payroll disetujui, slip gaji, berkas ekspor | Ekspor berkas ke Finance (`EXP-001`) |
+| H05 | Pelatihan dan kualifikasi | Sesi pelatihan, hasil | Kualifikasi personel aktif | T05, T08, T13, T14 sebagai syarat (`FR-HRIS-064`) |
+| H06 | Mutasi, sanksi, delegasi | Pengajuan | Riwayat jabatan, delegasi aktif | Jalur persetujuan |
+| H07 | Terminasi | Pengajuan, checklist keluar | Karyawan nonaktif, akun dinonaktifkan | Hak akses dan persetujuan berhenti |
+
 ## 5. Peta modul terhadap alur
 
 ### 5.1 Modul yang terkait pada tiap bagian alur
@@ -189,8 +211,8 @@ Gudang bahan baku, gudang kemasan, area WIP, gudang barang jadi, area karantina,
 | MFG Produksi | T07–T12 | T02, T06, X6 | M2–M3 |
 | QMS Quality | T05, T13, T14, X1–X5 | T09–T12 (IPC) | M2 (minimal) dan M3 |
 | DLV Delivery | T15 | T14, X4, X5, X7 | M4 |
-| FIN Finance operasional | T16 | T03, T04, X7 | M5 |
-| SUP Pendukung (HR dan lainnya) | — | Otorisasi personel | M6 |
+| FIN Finance operasional | T16 | T03, T04, X7, pengeluaran operasional | M5 |
+| HRIS Sumber daya manusia | H01–H07 | T05, T07–T14 (jadwal, lembur, kualifikasi personel) | M6 |
 
 ### 5.2 Ketergantungan antar-modul
 
@@ -204,7 +226,7 @@ Gudang bahan baku, gudang kemasan, area WIP, gudang barang jadi, area karantina,
 
 Urutan di AGENTS.md menempatkan Quality di M3. Karena bahan harus berstatus Lolos sebelum ditimbang dan WIP harus berstatus Lolos sebelum difilling, ada **kebutuhan QC minimal di M2**:
 
-- **M2 memuat:** spesifikasi bahan, pengambilan sampel, input hasil uji, approval QC, dan perubahan status (versi sederhana).
+- **M2 memuat:** spesifikasi bahan, pengambilan sampel, input hasil uji, approval QC, dan perubahan status (versi sederhana), serta HRIS minimal (karyawan dan kualifikasi personel) karena kualifikasi menjadi syarat aksi timbang dan approval.
 - **M3 melengkapi:** QC WIP dan produk jadi, IPC terstruktur, deviasi, CAPA, komplain, tinjauan catatan batch, dan Rilis QA dengan tanda tangan elektronik.
 
 Sebaliknya, master customer dan produk dibutuhkan sejak M1–M2 (formula, kompatibilitas merek), sementara **transaksi SO baru di M4**.
@@ -280,12 +302,12 @@ Setiap modul memakai struktur yang sama: tujuan dan keterkaitan alur, aktor, pro
 - `FR-SLS-002` \[M1/Must\] Master produk jadi: kode, nama, merek/proyek, varian dan ukuran kemasan, jenis (liquid atau semi-solid), satuan, shelf life, pemilik (sendiri atau customer maklon), status.
 - `FR-SLS-003` \[M2/Must\] Master merek/proyek dan relasinya ke produk. Ini sumber data kompatibilitas WIP (`WIP-003`).
 - `FR-SLS-004` \[M2/Must\] Relasi produk ke formula dan BOM aktif (versi disetujui) tanpa menyalin isinya.
-- `FR-SLS-005` \[M2/Should\] Daftar harga per customer dan produk dengan masa berlaku. **\[TERBUKA\]** apakah harga dan diskon masuk cakupan.
+- `FR-SLS-005` \[M2/Should\] Daftar harga **sederhana per customer dan produk dengan masa berlaku, IDR saja. Diskon di luar lingkup awal**.
 - `FR-SLS-006` \[M1/Must\] Penonaktifan master tidak menghapus fisik dan tidak mengubah dokumen lama (snapshot).
 - `FR-SLS-010` \[M4/Must\] Header SO: customer, tanggal, kategori pesanan (maklon atau produk sendiri), nomor PO customer, tanggal kirim diminta, alamat kirim, termin.
 - `FR-SLS-011` \[M4/Must\] Baris SO: produk, kuantitas, satuan, harga, tanggal kirim per baris.
 - `FR-SLS-012` \[M4/Must\] SO maklon mencatat bahan milik customer yang diharapkan atau diterima, dan jasa maklon yang ditagih. Alur dan dokumennya berbeda dari produk sendiri (`MKL-001`, `MKL-002`).
-- `FR-SLS-013` \[M4/Must\] Persetujuan SO independen (pembuat tidak sama dengan penyetuju). Ambang nilai persetujuan **\[TERBUKA\]**.
+- `FR-SLS-013` \[M4/Must\] Persetujuan SO independen (pembuat tidak sama dengan penyetuju). Aturan persetujuan diatur lewat menu, default satu tingkat (`ADM-001`).
 - `FR-SLS-014` \[M4/Must\] Dipesan, terkirim, tertagih, dan sisa per baris adalah **hasil hitung** dari DO dan invoice terkait (`DLV-003`), tidak diketik.
 - `FR-SLS-015` \[M4/Must\] Revisi SO setelah disetujui membuat versi baru dengan snapshot; versi lama tetap tersimpan.
 - `FR-SLS-016` \[M4/Should\] Informasi ketersediaan di layar SO: stok Rilis dan WIP kompatibel (hanya informasi, tidak mereservasi).
@@ -319,7 +341,7 @@ Setiap modul memakai struktur yang sama: tujuan dan keterkaitan alur, aktor, pro
 *Master*
 
 - `FR-PRC-001` \[M1/Must\] Master item (bahan baku, kemasan primer/sekunder/tersier, label, bulk/WIP, produk jadi, consumable): satuan dasar, konversi, densitas, shelf life atau retest, kondisi simpan, stok minimum, wajib QC atau tidak, pemilik default.
-- `FR-PRC-002` \[M1/Must\] Master pemasok. Kualifikasi pemasok (daftar pemasok yang disetujui) **\[TERBUKA\]**.
+- `FR-PRC-002` \[M1/Must\] Master pemasok dengan status kualifikasi sederhana (Disetujui, Bersyarat, Diblokir, Belum dinilai). PO ke pemasok Diblokir ditolak dan Bersyarat memberi peringatan (`PRC-001`).
 - `FR-PRC-003` \[M1/Must\] Master gudang, zona, dan lokasi bertingkat, dengan tipe (bahan, kemasan, WIP, barang jadi, karantina, reject) dan kondisi simpan.
 - `FR-PRC-004` \[M1/Must\] Master satuan dan tabel konversi; densitas per batch untuk konversi massa-volume (`UNT-003`).
 
@@ -328,8 +350,8 @@ Setiap modul memakai struktur yang sama: tujuan dan keterkaitan alur, aktor, pro
 - `FR-PRC-010` \[M2/Must\] PR dibuat manual, dari kebutuhan SPK, atau dari stok minimum.
 - `FR-PRC-011` \[M2/Must\] Persetujuan PR independen. Status: Draft, Diajukan, Disetujui, Sebagian di-PO, Selesai, Ditolak, Batal.
 - `FR-PRC-012` \[M2/Must\] PO dibuat dari satu atau beberapa PR; satu PR dapat dipecah ke beberapa PO.
-- `FR-PRC-013` \[M2/Should\] PO langsung tanpa PR dengan alasan tercatat. Kebijakannya **\[TERBUKA\]**.
-- `FR-PRC-014` \[M2/Must\] Persetujuan PO (ambang bertingkat **\[TERBUKA\]**). Revisi setelah disetujui menjadi versi baru dengan snapshot.
+- `FR-PRC-013` \[M2/Should\] PO langsung tanpa PR diizinkan dengan alasan tercatat dan persetujuan; dapat dimatikan lewat pengaturan (`PRC-002`).
+- `FR-PRC-014` \[M2/Must\] Persetujuan PO (aturan persetujuan diatur lewat menu, `ADM-001`). Revisi setelah disetujui menjadi versi baru dengan snapshot.
 - `FR-PRC-015` \[M2/Must\] Status PO: Draft, Disetujui, Sebagian diterima, Selesai, Ditutup, Batal. Kuantitas diterima dan sisa adalah hasil hitung dari penerimaan.
 - `FR-PRC-016` \[M2/Could\] Permintaan dan perbandingan penawaran (RFQ). **\[TERBUKA\]** apakah masuk cakupan.
 
@@ -367,7 +389,7 @@ Setiap modul memakai struktur yang sama: tujuan dan keterkaitan alur, aktor, pro
 - `FR-PRC-052` \[M2/Must\] Penyesuaian stok dan opname membutuhkan aksi `Adjust` dan persetujuan kedua. Selisih dicatat sebagai transaksi, bukan dengan mengedit saldo.
 - `FR-PRC-053` \[M2/Must\] Pemusnahan bahan atau sisa: persetujuan, berita acara, dan transaksi keluar.
 - `FR-PRC-054` \[M2/Should\] Opname siklik per lokasi atau kelas item.
-- `FR-PRC-055` \[M2/Must\] Koreksi hanya lewat transaksi balik (`STK-003`).
+- `FR-PRC-055` \[M2/Must\] Koreksi hanya lewat transaksi balik (`STK-003`). Saldo awal masuk lewat opname penuh dan ledger (`OPENING_BALANCE`, `STK-009`), tanpa input langsung ke saldo.
 
 **Aturan bisnis kunci.** `STK-001` sampai `STK-008`, `QLT-001`, `QLT-002`, `QLT-005`, `LBL-001` sampai `LBL-004`, `TRX-001` sampai `TRX-004`, `MKL-001`.
 
@@ -409,7 +431,7 @@ Setiap modul memakai struktur yang sama: tujuan dan keterkaitan alur, aktor, pro
 
 - `FR-MFG-010` \[M2/Must\] Perencanaan: usulan SPK dari SO atau PPIC dengan pemeriksaan ketersediaan bahan, kemasan, dan WIP.
 - `FR-MFG-011` \[M2/Must\] Dua jenis SPK: **SPK Bulk** (mixing) dan **SPK Filling-Packing**, yang terhubung ke batch WIP yang dipakai.
-- `FR-MFG-012` \[M2/Must\] SPK mengunci snapshot formula atau BOM versi tertentu, memuat kategori pesanan dan pemilik, dan menerima nomor batch otomatis (format **\[TERBUKA\]**).
+- `FR-MFG-012` \[M2/Must\] SPK mengunci snapshot formula atau BOM versi tertentu, memuat kategori pesanan dan pemilik, dan menerima nomor batch otomatis; batch produk jadi bernomor sendiri sebagai turunan nomor bulk (`MFG-003`).
 - `FR-MFG-013` \[M2/Must\] Persetujuan SPK independen.
 - `FR-MFG-014` \[M2/Must\] Reservasi bahan otomatis (FEFO) saat SPK disetujui. Kekurangan memunculkan usulan PR.
 - `FR-MFG-015` \[M2/Should\] Penjadwalan sederhana: tanggal rencana, lini, mesin, tangki, dengan peringatan konflik.
@@ -417,14 +439,14 @@ Setiap modul memakai struktur yang sama: tujuan dan keterkaitan alur, aktor, pro
 *Eksekusi: line clearance, Start, Finish*
 
 - `FR-MFG-020` \[M2/Must\] Line clearance sebelum mulai: checklist kebersihan area dan peralatan oleh operator dan verifikasi supervisor (`Verify`).
-- `FR-MFG-021` \[M2/Must\] **Start otomatis** pada tindakan pertama yang sah setelah line clearance, dan **Finish otomatis** saat hasil aktual dikonfirmasi. Waktu dari server (`TRX-007`). Definisi pemicu **\[TERBUKA\]**.
+- `FR-MFG-021` \[M2/Must\] **Start otomatis** pada tindakan pertama yang sah setelah line clearance, dan **Finish otomatis** saat hasil aktual dikonfirmasi. Waktu dari server (`TRX-007`). Definisi pemicu diputuskan pada 24 Nov 2026 (`MFG-001`).
 - `FR-MFG-022` \[M3/Should\] Status kebersihan peralatan (bersih atau kotor, masa berlaku) diperiksa saat SPK dimulai. **\[TERBUKA\]**.
 
 *Penimbangan*
 
 - `FR-MFG-030` \[M2/Must\] Daftar timbang dari formula: target, toleransi, urutan.
 - `FR-MFG-031` \[M2/Must\] Pindai wadah bahan: hanya status Lolos, belum kedaluwarsa, mengikuti FEFO. Salah pindai ditolak dengan alasan.
-- `FR-MFG-032` \[M2/Must\] Input bobot dari timbangan digital (integrasi **\[TERBUKA\]**) atau manual dengan `ManualEntry` beralasan. Dicatat tare, bruto, netto.
+- `FR-MFG-032` \[M2/Must\] **Input bobot manual adalah jalur normal** (keputusan 24 Nov 2026); alasan per input tidak wajib dan bahan kritis wajib diverifikasi orang kedua (`MFG-002`). Integrasi timbangan digital adalah fase lanjut. Dicatat tare, bruto, netto.
 - `FR-MFG-033` \[M2/Must\] Di luar toleransi: diblokir atau memerlukan persetujuan, dan otomatis membuat deviasi bila dilanjutkan.
 - `FR-MFG-034` \[M2/Must\] Verifikasi kedua untuk bahan kritis (`Verify`) oleh orang lain.
 - `FR-MFG-035` \[M2/Must\] Pemakaian parsial: sisa wadah tercatat dan tetap stok. Label wadah tertimbang (bahan, batch, bobot) dapat dicetak.
@@ -446,7 +468,7 @@ Setiap modul memakai struktur yang sama: tujuan dan keterkaitan alur, aktor, pro
 - `FR-MFG-053` \[M2/Must\] Alokasi WIP ke SPK filling agar tidak dipakai ganda oleh dua departemen.
 - `FR-MFG-054` \[M2/Must\] Alokasi ke produk atau merek yang tidak kompatibel ditolak (`WIP-003`).
 - `FR-MFG-055` \[M2/Must\] Sisa WIP sesudah filling kembali ke drum atau drum baru dan tercatat sebagai stok sah (`WIP-004`).
-- `FR-MFG-056` \[M2/Should\] Penggabungan batch atau drum dengan relasi induk-anak; hanya untuk batch kompatibel dan Lolos. Persetujuan QA **\[TERBUKA\]** (`WIP-005`).
+- `FR-MFG-056` \[M2/Must\] Penggabungan batch atau drum dengan relasi induk-anak, hanya untuk produk bulk yang sama dan berstatus Lolos, dengan persetujuan QA (`WIP-005`, `WIP-008`).
 - `FR-MFG-057` \[M2/Must\] Hold time WIP: peringatan sebelum habis dan blokir sesudahnya (`WIP-006`).
 - `FR-MFG-058` \[M2/Must\] Transfer drum antar lokasi dan sampling WIP yang mengurangi saldo.
 - `FR-MFG-059` \[M3/Should\] Laporan umur dan saldo WIP, termasuk WIP yang lama tidak terpakai.
@@ -457,7 +479,7 @@ Setiap modul memakai struktur yang sama: tujuan dan keterkaitan alur, aktor, pro
 - `FR-MFG-061` \[M3/Must\] Konsumsi WIP secara parsial dan pindai kemasan primer (botol, tutup, tube) beserta lot-nya.
 - `FR-MFG-062` \[M3/Must\] Catat jumlah terisi, reject, sampel, sisa WIP, dan parameter mesin.
 - `FR-MFG-063` \[M3/Must\] IPC filling: volume atau berat isi, kebocoran, kode batch yang tercetak.
-- `FR-MFG-064` \[M3/Must\] Nomor batch produk jadi dan tanggal kedaluwarsa dihitung dari aturan yang ditetapkan. **\[TERBUKA\]** apakah nomor batch FG sama dengan batch bulk.
+- `FR-MFG-064` \[M3/Must\] Nomor batch produk jadi dan tanggal kedaluwarsa dihitung dari aturan yang ditetapkan. Nomor batch produk jadi tersendiri, diturunkan dari nomor batch bulk (`MFG-003`).
 - `FR-MFG-065` \[M3/Must\] Rekonsiliasi: WIP dipakai harus sama dengan terisi, reject, sampel, dan sisa. Selisih di atas ambang memicu investigasi (`WIP-007`).
 
 *Packing*
@@ -520,8 +542,8 @@ Setiap modul memakai struktur yang sama: tujuan dan keterkaitan alur, aktor, pro
 - `FR-QMS-020` \[M3/Must\] IPC terstruktur pada mixing, filling, dan packing, terhubung ke spesifikasi dan ke eksekusi di MFG.
 - `FR-QMS-021` \[M3/Must\] QC WIP: sampling, hasil, dan approval QC menentukan status batch dan drum.
 - `FR-QMS-022` \[M3/Must\] QC produk jadi per batch: sampel, hasil, dan approval QC.
-- `FR-QMS-023` \[M3/Should\] Sampel pertinggal (retain sample). **\[TERBUKA\]** apakah wajib.
-- `FR-QMS-024` \[M3/Must\] OOS otomatis menahan batch dan membuka investigasi (`QLT-004`). Prosedur investigasi OOS dan aturan uji ulang **\[TERBUKA\]**.
+- `FR-QMS-023` \[M3/Should\] Sampel pertinggal (retain sample), opsional per item lewat flag (`QLT-007`).
+- `FR-QMS-024` \[M3/Must\] OOS otomatis menahan batch dan membuka investigasi (`QLT-004`). Prosedur investigasi OOS dan aturan uji ulang **mengikuti SOP yang ada**.
 
 *Tinjauan dan Rilis QA*
 
@@ -529,13 +551,13 @@ Setiap modul memakai struktur yang sama: tujuan dan keterkaitan alur, aktor, pro
 - `FR-QMS-031` \[M3/Must\] Keputusan QA: Rilis, Tolak, atau Hold dengan alasan, dengan **tanda tangan elektronik** yang memerlukan autentikasi ulang (`AUD-003`).
 - `FR-QMS-032` \[M3/Must\] Pemisahan tugas: QC, QA, dan produksi untuk batch yang sama harus orang berbeda; sistem menolak pelanggarannya (`SEC-003`, `QLT-003`).
 - `FR-QMS-033` \[M3/Must\] Rilis mengubah stok produk jadi menjadi **Rilis**, sehingga dapat dialokasikan dan dikirim (`DLV-005`).
-- `FR-QMS-034` \[M3/Should\] Sertifikat analisis produk jadi untuk customer. **\[TERBUKA\]** apakah wajib.
+- `FR-QMS-034` \[M3/Should\] Sertifikat analisis produk jadi untuk customer, opsional per customer lewat flag (`QLT-007`).
 
 *Deviasi*
 
 - `FR-QMS-040` \[M3/Must\] Pelaporan deviasi terencana atau tidak terencana, terhubung ke batch, SPK, langkah, peralatan, dan kejadian.
 - `FR-QMS-041` \[M3/Must\] Pembuatan otomatis dari kejadian sistem: di luar toleransi timbang, selisih rekonsiliasi atau yield, dan OOS.
-- `FR-QMS-042` \[M3/Must\] Klasifikasi (mis. minor, major, kritis; skema **\[TERBUKA\]**) dan **penilaian dampak otomatis** lewat ketertelusuran: batch dan customer terdampak.
+- `FR-QMS-042` \[M3/Must\] Klasifikasi **tiga tingkat (minor, major, kritis) mengikuti SOP yang ada** dan **penilaian dampak otomatis** lewat ketertelusuran: batch dan customer terdampak.
 - `FR-QMS-043` \[M3/Must\] Investigasi, akar penyebab, disposisi (rilis, rework, tolak), persetujuan QA, dan penutupan. Deviasi terbuka memblokir Rilis QA batch terkait.
 
 *CAPA*
@@ -591,9 +613,9 @@ Setiap modul memakai struktur yang sama: tujuan dan keterkaitan alur, aktor, pro
 *DO sebelum SO dan pengaitan belakangan*
 
 - `FR-DLV-020` \[M4/Must\] DO dapat dibuat **sebelum SO ada**. Statusnya "Menunggu SO" dan stok sudah keluar sekali saat konfirmasi.
-- `FR-DLV-021` \[M4/Must\] Daftar kerja DO yang belum terkait SO, dengan umur. Batas waktu pengaitan **\[TERBUKA\]**.
+- `FR-DLV-021` \[M4/Must\] Daftar kerja DO yang belum terkait SO, dengan umur. Batas default 14 hari dan dapat dikonfigurasi (`DLV-006`).
 - `FR-DLV-022` \[M4/Must\] Pengaitan DO ke SO belakangan memvalidasi customer, produk, dan kuantitas (tidak melebihi sisa SO). Pengaitan **tidak membuat transaksi stok** (`DLV-002`).
-- `FR-DLV-023` \[M4/Must\] Setelah pengaitan, kuantitas terkirim pada SO dihitung otomatis dari DO terkait (`DLV-003`). Pengaitan satu DO ke beberapa SO **\[TERBUKA\]**.
+- `FR-DLV-023` \[M4/Must\] Setelah pengaitan, kuantitas terkirim pada SO dihitung otomatis dari DO terkait (`DLV-003`). Satu DO boleh dikaitkan ke beberapa SO dengan persetujuan (`DLV-006`).
 - `FR-DLV-024` \[M4/Must\] Pengaitan dan pembatalannya tercatat di audit trail dan tidak dapat dihapus; pembatalan pengaitan butuh persetujuan.
 
 *Retur, maklon, recall, penagihan*
@@ -622,31 +644,31 @@ Setiap modul memakai struktur yang sama: tujuan dan keterkaitan alur, aktor, pro
 
 ### 7.6 FIN — Finance operasional
 
-**Tujuan dan keterkaitan alur.** Menutup alur dari pengiriman sampai uang (T16) dan dari penerimaan barang sampai pembayaran pemasok. Kulla memegang **dokumen operasional** (invoice, pembayaran, AR dan AP); software akuntansi existing memegang buku besar dan pajak (`ACC-001`).
+**Tujuan dan keterkaitan alur.** Menutup alur dari pengiriman sampai uang (T16) dan dari penerimaan barang sampai pembayaran pemasok. Kulla memegang **dokumen operasional** (invoice, pembayaran, AR dan AP); buku besar dan pajak berada di luar Kulla; software akuntansi belum ditentukan sehingga data keluar lewat ekspor berkas (`EXP-007`).
 
 **Aktor.** Staf AR, Staf AP, Manajer Finance, Sales Admin (membaca), Purchasing (membaca).
 
-**Proses.** AR: DO terkonfirmasi → invoice parsial → persetujuan → penerbitan → pembayaran (parsial atau penuh) → clearance → invoice lunas. AP: penerimaan → tagihan pemasok → pencocokan tiga arah → persetujuan → pembayaran → clearance. Semua dokumen disinkronkan dan direkonsiliasi dengan akuntansi.
+**Proses.** AR: DO terkonfirmasi → invoice parsial → persetujuan → penerbitan → pembayaran (parsial atau penuh) → clearance → invoice lunas. AP: penerimaan → tagihan pemasok → pencocokan tiga arah → persetujuan → pembayaran → clearance. Dokumen final diekspor ke Excel atau CSV berpipa.
 
 **Kebutuhan fungsional**
 
 *Master dan konfigurasi*
 
-- `FR-FIN-001` \[M5/Must\] Master bank dan kas, metode pembayaran, termin, kode pajak, dan periode. Mata uang asing dan kode pajak **\[TERBUKA\]**.
+- `FR-FIN-001` \[M5/Must\] Master bank dan kas, metode pembayaran, termin, kode pajak, dan periode. Mata uang IDR saja; PPN dicatat per baris dengan kode pajak (`FIN-002`).
 
 *Piutang (AR)*
 
 - `FR-FIN-010` \[M5/Must\] **Invoice parsial** dari DO terkonfirmasi atau baris SO. Setiap baris invoice merujuk baris DO atau SO sehingga satu pengiriman tidak dapat ditagih dua kali (`DLV-004`).
-- `FR-FIN-011` \[M5/Must\] Pemicu invoice: per pengiriman, per termin, atau gabungan. Kebijakannya **\[TERBUKA\]** dan harus dapat dikonfigurasi.
+- `FR-FIN-011` \[M5/Must\] Produk sendiri ditagih per pengiriman dan maklon per termin (`FIN-001`). Faktur pajak berada di luar Kulla.
 - `FR-FIN-012` \[M5/Must\] Dua jenis invoice: **barang** (produk sendiri) dan **jasa maklon** (`MKL-002`).
-- `FR-FIN-013` \[M5/Should\] Uang muka (DP) dan pengurangannya pada invoice akhir. **\[TERBUKA\]**.
+- `FR-FIN-013` \[M5/Should\] Uang muka **diperlakukan sebagai termin tipe uang muka pada pesanan maklon dan dikurangkan pada invoice akhir**.
 - `FR-FIN-014` \[M5/Must\] Nota kredit dan koreksi lewat dokumen balik, dengan persetujuan independen.
 - `FR-FIN-015` \[M5/Must\] Persetujuan dan penerbitan invoice dengan snapshot, penomoran, dan PDF (`DOC-001`).
 - `FR-FIN-016` \[M5/Must\] Saldo piutang per customer, aging, tanggal jatuh tempo, dan status.
 - `FR-FIN-017` \[M5/Must\] Penerimaan pembayaran dengan alokasi ke satu atau banyak invoice, termasuk pembayaran parsial.
-- `FR-FIN-018` \[M5/Must\] **Clearance:** pembayaran berstatus belum clear sampai dikonfirmasi bank; hanya pembayaran yang clear menutup invoice. Definisi rinci **\[TERBUKA\]**.
+- `FR-FIN-018` \[M5/Must\] **Clearance:** pembayaran berstatus belum clear sampai dikonfirmasi bank; hanya pembayaran yang clear menutup invoice. Clearance ditandai manual oleh Finance dengan tanggal clear (`FIN-003`).
 - `FR-FIN-019` \[M5/Should\] Penyesuaian atau penghapusan selisih kecil dengan persetujuan.
-- `FR-FIN-020` \[M5/Should\] Pengingat jatuh tempo. Pemblokiran pengiriman bagi customer menunggak **\[TERBUKA\]**.
+- `FR-FIN-020` \[M5/Should\] Pengingat jatuh tempo dan peringatan (bukan blokir) pada SO dan DO bagi customer menunggak (`FIN-004`).
 
 *Hutang (AP)*
 
@@ -657,14 +679,20 @@ Setiap modul memakai struktur yang sama: tujuan dan keterkaitan alur, aktor, pro
 
 *Rekonsiliasi dengan akuntansi existing*
 
-- `FR-FIN-040` \[M5/Must\] Mengirim dokumen dan jurnal ke akuntansi lewat `IAccountingGateway` dengan outbox. Tahap awal berbasis file (`ACC-002`, `ACC-003`).
-- `FR-FIN-041` \[M5/Must\] Kode pemetaan pelanggan, pemasok, item, dan akun disimpan di Kulla (`ACC-004`).
-- `FR-FIN-042` \[M5/Must\] Status sinkronisasi per dokumen (belum, terkirim, gagal, terkonfirmasi) dengan pengulangan idempoten. Kegagalan tidak membatalkan transaksi operasional (`ACC-005`).
-- `FR-FIN-043` \[M5/Must\] **Laporan rekonsiliasi** Kulla terhadap akuntansi per periode, dengan selisih yang dapat ditelusuri (`ACC-006`).
-- `FR-FIN-044` \[M5/Must\] Penguncian periode: dokumen tidak dapat diposting atau diubah pada periode yang ditutup. Sumber status periode **\[TERBUKA\]**.
-- `FR-FIN-045` \[M5/Could\] Impor status pembayaran atau data bank dari akuntansi.
+- `FR-FIN-040` \[M5/Must\] **Ekspor Excel atau CSV berdelimiter pipa (`|`)** untuk invoice, tagihan pemasok, pembayaran, dan stok, memakai templat ekspor yang dapat dikonfigurasi (urutan kolom, judul, format). Tidak ada integrasi dengan software akuntansi (`EXP-001`, `EXP-002`).
+- `FR-FIN-041` \[M5/Must\] Setiap dokumen yang diekspor ditandai (sudah atau belum diekspor), dan setiap ekspor mencatat periode, jumlah baris, **total kontrol**, dan checksum berkas (`EXP-003`, `EXP-004`).
+- `FR-FIN-042` \[M5/Must\] Ekspor dapat diulang tanpa duplikasi; ekspor ulang menggantikan ekspor sebelumnya. Kegagalan ekspor tidak mengubah dokumen operasional (`EXP-003`, `EXP-005`).
+- `FR-FIN-043` \[M5/Must\] **Laporan status ekspor dan total kontrol** per periode sebagai pengganti rekonsiliasi. Dokumen yang sudah diekspor dikoreksi lewat dokumen koreksi, bukan dengan mengubah dokumen asal (`EXP-006`).
+- `FR-FIN-044` \[M5/Must\] Penguncian periode dikelola lokal di Kulla: dokumen tidak dapat diposting atau diubah pada periode yang ditutup (`EXP-008`).
+- `FR-FIN-045` \[M5/Could\] Impor status pembayaran atau data bank dari berkas CSV berpipa atau Excel.
 
-**Aturan bisnis kunci.** `DLV-003`, `DLV-004`, `MKL-002`, `ACC-001` sampai `ACC-006`, `UNT-001`, `UNT-007`, `UNT-008`, `TRX-002`, `TRX-003`, `AUD-002`, `SEC-003`.
+*Pengeluaran operasional (dipindah dari modul pendukung)*
+
+- `FR-FIN-050` \[M5/Must\] Pengeluaran operasional: pengajuan, reimbursement, uang muka dinas, dan kas kecil, dengan lampiran bukti dan persetujuan independen.
+- `FR-FIN-051` \[M5/Should\] Kas kecil per dana beserta rekonsiliasinya, dan penyelesaian uang muka.
+- `FR-FIN-052` \[M5/Must\] Kategori pengeluaran dan batas persetujuan bertingkat**, diisi lewat menu**.
+
+**Aturan bisnis kunci.** `DLV-003`, `DLV-004`, `MKL-002`, `EXP-001` sampai `EXP-008`, `UNT-001`, `UNT-007`, `UNT-008`, `TRX-002`, `TRX-003`, `AUD-002`, `SEC-003`.
 
 **Dokumen dan laporan.** Invoice, nota kredit dan debit, bukti penerimaan pembayaran, voucher pembayaran, aging AR dan AP, rekonsiliasi, outstanding per customer dan pemasok.
 
@@ -673,46 +701,156 @@ Setiap modul memakai struktur yang sama: tujuan dan keterkaitan alur, aktor, pro
 - `AC-FIN-01` Satu baris DO tidak dapat ditagih melebihi kuantitas terkirim, dan tidak dapat ditagih dua kali.
 - `AC-FIN-02` Pembayaran parsial yang dialokasikan ke beberapa invoice menjumlah tepat ke nilai pembayaran (alokasi sisa, `UNT-008`).
 - `AC-FIN-03` Pengiriman ulang request pembayaran atau invoice tidak menggandakan dokumen (`TRX-002`).
-- `AC-FIN-04` Kegagalan sinkronisasi tidak mengubah status dokumen operasional dan dapat diulang tanpa duplikasi.
-- `AC-FIN-05` Laporan rekonsiliasi menunjukkan selisih per dokumen untuk periode yang dipilih.
+- `AC-FIN-04` Kegagalan ekspor tidak mengubah status dokumen operasional dan ekspor dapat diulang tanpa duplikasi.
+- `AC-FIN-05` Laporan status ekspor menunjukkan dokumen yang sudah dan belum diekspor beserta total kontrol untuk periode yang dipilih.
 
-**Dependensi dan pertanyaan terbuka.** Nama dan versi software akuntansi; pemilik AR dan AP saat ini; penerbitan faktur pajak; mata uang asing; uang muka; denda keterlambatan; batas kredit; aturan pembulatan pajak (`UNT-007`); sumber status periode tutup.
+**Dependensi dan pertanyaan terbuka.** Penerbitan faktur pajak (di luar Kulla); mata uang asing; uang muka; denda keterlambatan; batas kredit; aturan pembulatan pajak (`UNT-007`).
 
 **Rujukan logika (Phoenix).** `InvoiceClientService`, `AccountReceiveableService`, `AccountPayableAgingService`, `BankPaymentService`, `BankReceivedService`, `JournalEntryService`, `ReconcileService`, hanya sebagai sumber aturan bisnis (AGENTS.md bagian 10).
 
-### 7.7 SUP — Modul pendukung (HR, absensi, payroll, pengeluaran operasional)
+### 7.7 HRIS — Sumber daya manusia
 
-**Tujuan dan keterkaitan alur.** Mendukung operasi tetapi **tidak berada di jalur nilai utama**. Pengerjaannya mengikuti prioritas milestone (M6) dan boleh menyusul. Cakupan dibatasi sejak awal karena HRIS bisa sangat luas.
+**Tujuan dan keterkaitan alur.** Mengelola data karyawan dan proses yang menyentuhnya: kontrak, jadwal dan absensi, cuti, lembur, payroll, serta pelatihan dan kualifikasi. Modul ini berada **di luar jalur nilai utama** (T01 sampai T16), tetapi menyuplai tiga hal ke alur produksi: identitas dan atasan langsung untuk persetujuan, jadwal dan lembur untuk SPK, dan **kualifikasi personel** untuk langkah yang membutuhkan keahlian khusus. Pengerjaan lengkap mengikuti M6, tetapi \*\*HRIS minimal (karyawan dan kualifikasi personel) dibangun di M2\*\* karena kualifikasi menjadi syarat aksi produksi dan mutu. Logika bisnis diambil dari modul HRIS PhoenixERP lalu disesuaikan dengan aturan Kulla. Alurnya ada di bagian 4.6.
 
-**Aktor.** Admin HR, Staf Payroll, atasan langsung, Finance, seluruh karyawan (pengajuan).
+**Aktor.** Admin HR, Staf Payroll, atasan langsung, karyawan (pengajuan mandiri), Supervisor Produksi (jadwal dan lembur), QA (kualifikasi), Finance (pembayaran gaji).
+
+**Cakupan dan prioritas**
+
+| Area | Prioritas | Rujukan di Phoenix |
+| --- | --- | --- |
+| Karyawan, kontrak, organisasi, atasan langsung | Must | `EmployeeBasicInfo`, `EmployeeContract`, `Family`, `JobGrade`, `JobTitle`, `ReportsTo` |
+| Shift dan hari libur | Must | `MasterWorkingTime`, `Holiday` |
+| Absensi | Must | `AttendanceService` |
+| Cuti (jenis, saldo, cuti bersama) | Must | `LeaveService`, `LeaveBalance`, `MassLeave` |
+| Lembur | Must | `OvertimeService` |
+| Payroll (komponen, jaminan sosial, cutoff; hanya mencatat dan mengekspor) | Must** (tanpa rumus pajak)** | `Payroll*`, `SalaryProcess*` |
+| Pinjaman karyawan | Should | `EmployeeLoan` |
+| Pelatihan dan kualifikasi personel | Must (syarat aksi produksi dan mutu; M2) | `Training*`; kualifikasi dibangun baru |
+| Mutasi, sanksi, terminasi, delegasi wewenang | Should | `Promotion`, `Demotion`, `Rotation`, `Sanction`, `Termination`, `DOA` |
+| Asuransi kesehatan, layanan mandiri karyawan | Could | `EmployeeHealthInsurance`, `EmployeeServiceRequest` |
+| Penilaian kinerja (PDR), dokumen legal, rekrutmen | Di luar lingkup awal | `PDR*`, `Legal*` |
+
+**Logika yang diambil dari Phoenix dan penyesuaiannya**
+
+| Topik | Logika di Phoenix | Penyesuaian di Kulla |
+| --- | --- | --- |
+| Absensi | Karyawan memiliki jam kerja (ada default bila kosong). Terlambat adalah selisih jam masuk aktual terhadap jam masuk shift. Pulang melewati jam keluar menjadi kandidat lembur. Ada pengecekan belum clock-out dan lokasi (lintang dan bujur) | Mendukung **shift lintas tengah malam** dan toleransi keterlambatan. Sumber data hanya impor berkas dan input manual beralasan (keputusan 24 Nov 2026), tanpa perangkat atau aplikasi mobile. Data mentah tidak diubah; rekap harian dihitung darinya |
+| Cuti | Jenis cuti memiliki atribut: mengurangi saldo, berbayar, masa kerja minimum, durasi minimum dan maksimum, jatah per tahun, carry-over, batas hari per bulan, dan grade. Saldo per karyawan per jenis per tahun dengan tanggal kedaluwarsa. Pengurangan terjadi saat persetujuan akhir: carry-over lebih dulu, lalu tahun berjalan. Ada cuti bersama massal | Saldo lewat **buku besar cuti yang tidak dapat diubah** (pola yang sama dengan ledger stok). Saldo tidak boleh negatif untuk jenis yang mengurangi saldo (di Phoenix sisa hari yang tidak tertutup saldo tidak dicegah). Hari libur dan hari non-kerja dikecualikan dari total hari. Pembatalan berupa transaksi balik |
+| Lembur | Pengajuan dengan jam dan alasan, disetujui atasan. Lembur yang disetujui diubah menjadi saldo hari libur pengganti (CDO) lewat prosedur tersimpan, bukan dibayar | Kompensasi **dibayar lewat payroll saja (keputusan 24 Nov 2026), tanpa CDO. Tarif lewat aturan yang dikonfigurasi. Tautan opsional ke SPK. Lembur dibayar tepat se**kali |
+| Payroll | Komponen gaji beratribut (kena pajak, prorata, tampil di slip). Grup payroll berisi tunjangan dan potongan (persen atau nominal). Aturan jaminan sosial (porsi karyawan dan perusahaan, batas upah, kena pajak). PTKP dan periode cutoff. Proses bulanan menghasilkan bruto, biaya jabatan, netto, PTKP, PKP, pajak setahun dan sebulan | Hasil disimpan sebagai **baris komponen**, bukan kolom tetap per komponen (Phoenix memiliki kolom bernama komponen tertentu). Proses berstatus dan tidak dapat diubah setelah disetujui. **Keputusan 24 Nov 2026: payroll hanya mencatat dan mengekspor, tanpa rumus pajak. Rumus pajak Phoenix berada di prosedur tersimpan yang tidak ada di repositori** |
+| Pinjaman | Kategori (bunga per bulan, korporat atau bukan), jumlah, tanggal, jumlah cicilan, mulai pembayaran, sisa, pelunasan awal | Jadwal cicilan eksplisit. Potongan payroll mengurangi sisa pada transaksi yang sama |
+| Persetujuan | Setiap pengajuan memakai template persetujuan dan atasan langsung; ada delegasi wewenang | Memakai persetujuan independen bersama (`FR-ADM-006`) dan delegasi; pembuat tidak menyetujui miliknya sendiri |
+| Terminasi | Jenis (resign, pensiun, meninggal, sanksi), checklist keluar, wawancara keluar | Terminasi dengan checklist, termasuk menonaktifkan akun pengguna. Wawancara keluar berstatus Could |
+| Pelatihan | Permintaan pelatihan, ikatan dinas, pembayaran, dan sesi berbagi | Berfokus pada **catatan pelatihan dan kualifikasi personel** sebagai syarat aksi produksi dan mutu, bukan anggaran pelatihan |
 
 **Kebutuhan fungsional**
 
-- `FR-SUP-001` \[M6/Must\] Master karyawan: data minimal, jabatan, departemen, atasan langsung, status, tautan ke akun pengguna. Atasan langsung dipakai alur persetujuan.
-- `FR-SUP-002` \[M6/Should\] Struktur organisasi dan delegasi wewenang saat atasan berhalangan. **\[TERBUKA\]**.
-- `FR-SUP-010` \[M6/Must\] Absensi: jadwal shift dan rekap harian serta bulanan. Sumber data (mesin absensi, impor, atau manual) **\[TERBUKA\]**.
-- `FR-SUP-011` \[M6/Must\] Cuti, izin, dan sakit dengan persetujuan atasan langsung.
-- `FR-SUP-012` \[M6/Should\] Lembur dengan persetujuan dan tautan ke payroll.
-- `FR-SUP-020` \[M6/Must\] Payroll: komponen gaji, tunjangan, potongan, periode, perhitungan, persetujuan berlapis, dan slip gaji PDF dari snapshot. Data gaji hanya terlihat oleh role dengan `ViewConfidential`.
-- `FR-SUP-021` \[M6/Must\] Cakupan pajak penghasilan dan jaminan sosial: hitung penuh di Kulla, atau catat dan ekspor ke sistem lain. **\[TERBUKA\]**; perbedaan cakupannya sangat besar.
-- `FR-SUP-022` \[M6/Should\] Ekspor jurnal payroll ke akuntansi (`ACC-002`).
-- `FR-SUP-030` \[M6/Must\] Pengeluaran operasional: pengajuan, reimbursement, kas kecil, dan uang muka dinas, dengan lampiran bukti dan persetujuan independen.
-- `FR-SUP-031` \[M6/Should\] Rekonsiliasi kas kecil.
-- `FR-SUP-040` \[M6/Should\] Matriks pelatihan dan kualifikasi personel (pelatihan SOP dan GMP). Pemblokiran langkah produksi atau QC bagi personel yang belum berkualifikasi **\[TERBUKA\]**.
+*Karyawan, kontrak, organisasi*
 
-**Aturan bisnis kunci.** `SEC-004`, `RET-008` (data karyawan tidak dihapus otomatis), kelas retensi 1 dan 8, `AUD-001`.
+- `FR-HRIS-001` \[M6/Must\] Master karyawan: identitas, kontak, departemen, jabatan, grade, status kerja, tanggal masuk, atasan langsung, rekening bank, nomor identitas pajak dan jaminan sosial. Satu karyawan terhubung ke satu akun pengguna.
+- `FR-HRIS-002` \[M6/Must\] Data pribadi dan gaji dilindungi `ViewConfidential`. Daftar menampilkan data minimal, dan perubahan data sensitif tercatat di audit.
+- `FR-HRIS-003` \[M6/Must\] Kontrak kerja (jenis, tanggal mulai dan akhir, berkas) dengan peringatan sebelum kontrak berakhir.
+- `FR-HRIS-004` \[M6/Must\] Struktur organisasi: departemen, jabatan, dan grade. Atasan langsung menjadi dasar persetujuan.
+- `FR-HRIS-005` \[M6/Should\] Keluarga dan tanggungan (untuk PTKP dan jaminan kesehatan). Pendidikan dan pengalaman berstatus Could.
+- `FR-HRIS-006` \[M6/Should\] Mutasi (promosi, demosi, rotasi) dengan tanggal efektif dan persetujuan; riwayat jabatan tersimpan.
+- `FR-HRIS-007` \[M6/Should\] Delegasi wewenang saat atasan berhalangan (periode dan lingkup dokumen), dipakai alur persetujuan.
 
-**Dokumen dan laporan.** Slip gaji, rekap absensi, laporan cuti dan lembur, laporan pengeluaran operasional, matriks pelatihan.
+*Jadwal dan absensi*
+
+- `FR-HRIS-010` \[M6/Must\] Master shift: jam masuk dan keluar, hari kerja, toleransi keterlambatan, shift lintas tengah malam, dan shift default.
+- `FR-HRIS-011` \[M6/Should\] Roster shift per karyawan per tanggal untuk shift bergilir; perubahan jadwal tercatat.
+- `FR-HRIS-012` \[M6/Must\] Kalender hari libur nasional, perusahaan, dan cuti bersama.
+- `FR-HRIS-013` \[M6/Must\] Pencatatan kehadiran **hanya lewat impor berkas** atau input manual dengan alasan (`ManualEntry`). Tidak ada perangkat atau aplikasi mobile pada tahap ini. Data mentah tidak diubah (`HRS-008`); impor dirinci di `FR-HRIS-016`.
+- `FR-HRIS-014` \[M6/Must\] Rekap harian dihitung dari data mentah dan shift: terlambat, pulang cepat, jam kerja, belum clock-out, dan status (hadir, alpa, cuti, libur, sakit).
+- `FR-HRIS-015` \[M6/Must\] Koreksi absensi lewat pengajuan dengan persetujuan atasan. Rekap terkunci setelah periode payroll ditutup.
+
+*Cuti*
+
+- `FR-HRIS-020` \[M6/Must\] Jenis cuti awal: tahunan, sakit, izin, dan cuti bersama, dengan angka jatah dari HR. Atribut jenis cuti: mengurangi saldo, berbayar, masa kerja minimum, durasi minimum dan maksimum, jatah tahunan, carry-over beserta masa berlakunya, batas hari per bulan, berlaku per grade, dan lampiran wajib.
+- `FR-HRIS-021` \[M6/Must\] Pengajuan cuti dengan atasan sebagai penyetuju, pengganti tugas, dan lampiran. Total hari dihitung otomatis dengan mengecualikan hari libur dan hari non-kerja menurut shift.
+- `FR-HRIS-022` \[M6/Must\] Saldo cuti per karyawan per jenis per tahun berasal dari **buku besar cuti** yang tidak dapat diubah: jatah awal, carry-over, pemakaian, kedaluwarsa, penyesuaian, dan koreksi. Saldo tidak boleh negatif untuk jenis yang mengurangi saldo (`HRS-001`, `HRS-002`).
+- `FR-HRIS-023` \[M6/Must\] Urutan pengurangan mengikuti Phoenix: carry-over lebih dulu, lalu jatah tahun berjalan. Pengurangan terjadi saat persetujuan akhir dan atomik.
+- `FR-HRIS-024` \[M6/Must\] Pembatalan cuti yang sudah disetujui menghasilkan transaksi balik dan mengembalikan saldo.
+- `FR-HRIS-025` \[M6/Must\] Cuti bersama massal: satu pengajuan menerapkan pengurangan ke banyak karyawan sesuai lingkup (departemen atau seluruh perusahaan).
+- `FR-HRIS-026` \[M6/Must\] Pembangkitan saldo tahunan dan kedaluwarsa carry-over lewat job terjadwal yang idempoten.
+- `FR-HRIS-027` \[M6/Should\] Cuti tidak boleh tumpang tindih dengan cuti lain.
+
+*Lembur*
+
+- `FR-HRIS-030` \[M6/Must\] Pengajuan lembur (tanggal, jam, alasan, tautan SPK opsional) dengan persetujuan atasan.
+- `FR-HRIS-031` \[M6/Must\] Kompensasi lembur **dibayar lewat payroll** (keputusan 24 Nov 2026). Tidak ada konversi menjadi hari libur pengganti (`HRS-011`).
+- `FR-HRIS-032` \[M6/Should\] Lembur dibandingkan dengan jam pulang aktual dari absensi; selisih ditandai.
+- `FR-HRIS-033` \[M6/Must\] Lembur yang sudah dibayar tidak dapat diproses dua kali.
+
+*Payroll*
+
+- `FR-HRIS-040` \[M6/Must\] Master komponen gaji (pendapatan, potongan, kontribusi perusahaan) dengan atribut kena pajak, prorata, dan tampil di slip. Grup payroll berisi komponen dengan nominal atau persen.
+- `FR-HRIS-041` \[M6/Must\] Profil gaji per karyawan **berversi menurut tanggal efektif**: gaji pokok, grup, dan cutoff (`HRS-004`).
+- `FR-HRIS-042` \[M6/Must\] Aturan jaminan sosial (porsi karyawan, porsi perusahaan, batas upah, kena pajak) dan periode cutoff.
+- `FR-HRIS-043` \[M6/Must\] Proses payroll per periode dengan status Draf, Dihitung, Disetujui, Dibayar, dan Ditutup. Pratinjau dapat dihitung ulang sebelum disetujui. Setelah disetujui tidak dapat diubah; koreksi lewat penyesuaian di periode berikutnya (`HRS-003`).
+- `FR-HRIS-044` \[M6/Must\] Hasil per karyawan disimpan sebagai **baris komponen**, sehingga komponen baru tidak membutuhkan perubahan skema (`HRS-007`).
+- `FR-HRIS-045` \[M6/Must\] Masukan payroll: absensi (hari kerja, alpa, prorata), lembur yang dibayar, cicilan pinjaman, dan komponen manual dengan persetujuan.
+- `FR-HRIS-046` \[M6/Must\] **Pajak penghasilan tidak dihitung di Kulla** (keputusan 24 Nov 2026). Nilainya dicatat atau diimpor sebagai komponen manual dan diekspor bersama hasil payroll (`HRS-009`). Potongan jaminan sosial hanya memakai aturan persentase berbatas yang dikonfigurasi, bila dipakai.
+- `FR-HRIS-047` \[M6/Must\] Slip gaji PDF dari snapshot dengan cetak ulang identik, hanya untuk role `ViewConfidential`.
+- `FR-HRIS-048` \[M6/Must\] Ekspor hasil payroll (rekap dan daftar transfer bank) ke Excel atau CSV berpipa (`EXP-001`).
+- `FR-HRIS-049` \[M6/Should\] Pinjaman karyawan: kategori, jumlah, bunga per bulan, jumlah cicilan, jadwal cicilan, dan pelunasan awal. Cicilan dipotong lewat payroll dan mengurangi sisa pada transaksi yang sama.
+- `FR-HRIS-050` \[M6/Could\] Asuransi kesehatan karyawan dan keluarga (premi per jenis manfaat).
+
+*Pelatihan dan kualifikasi personel*
+
+- `FR-HRIS-060` \[M2/Must\] Master kursus pelatihan (termasuk SOP dan GMP) dengan masa berlaku.
+- `FR-HRIS-061` \[M2/Must\] Sesi pelatihan: peserta, hasil (lulus atau tidak), nilai, sertifikat, dan tanggal berlaku.
+- `FR-HRIS-062` \[M2/Must\] **Kualifikasi personel** (mis. timbang bahan kritis, operasi mixer, analis QC) terhubung ke pelatihan, dengan status Aktif, Kedaluwarsa, atau Dicabut, serta peringatan sebelum kedaluwarsa.
+- `FR-HRIS-063` \[M2/Must\] **Kualifikasi aktif adalah syarat** (keputusan 24 Nov 2026): aksi produksi dan mutu yang mensyaratkannya ditolak server bila personel tidak berkualifikasi aktif (lihat `FR-HRIS-064`).
+
+*Sanksi dan terminasi*
+
+- `FR-HRIS-070` \[M6/Should\] Sanksi karyawan: jenis, tanggal, masa berlaku, alasan.
+- `FR-HRIS-071` \[M6/Should\] Terminasi: jenis (resign, akhir kontrak, pensiun, meninggal, pemecatan), tanggal terakhir kerja, dan checklist keluar (nonaktifkan akun pengguna, kembalikan aset, gaji akhir). Menonaktifkan akun menjadi bagian prosesnya.
+- `FR-HRIS-072` \[M6/Could\] Wawancara keluar.
+
+*Layanan mandiri*
+
+- `FR-HRIS-080` \[M6/Could\] Karyawan melihat slip gaji, saldo cuti, dan absensi sendiri, serta mengajukan cuti, lembur, dan koreksi absensi.
+- `FR-HRIS-081` \[M6/Could\] Permintaan layanan SDM (surat keterangan dan sejenisnya).
+
+*Tambahan dari keputusan 24 November 2026*
+
+- `FR-HRIS-008` \[M2/Must\] **Master karyawan minimal** (kode, nama, departemen, status kerja, tautan ke akun pengguna) tersedia sejak M2 sebagai dasar kualifikasi personel. Data diisi lewat impor Excel; kolom lengkap menyusul di M6.
+- `FR-HRIS-016` \[M6/Must\] **Impor absensi dari berkas** (CSV berpipa, CSV, atau Excel) memakai templat pemetaan yang dapat dikonfigurasi: validasi baris, penolakan baris bermasalah dengan daftar yang dapat diunduh, berkas yang sama tidak diimpor dua kali (checksum), dan tanpa duplikasi saat diulang.
+- `FR-HRIS-034` \[M6/Must\] Tarif lembur lewat aturan yang dikonfigurasi HR (jenis hari, rentang jam, pengali). Lembur yang disetujui menjadi komponen payroll `OVERTIME`. **Nilai pengali dan pembagi diisi HR dan Finance lewat menu**.
+- `FR-HRIS-064` \[M2/Must\] **Syarat kualifikasi pada aksi:** setiap aksi berikut diperiksa di server terhadap kualifikasi aktif personel dan ditolak dengan alasan jelas bila tidak terpenuhi: timbang, verifikasi timbang, langkah mixing, filling, packing, verifikasi line clearance, input hasil uji, approval QC, dan Rilis QA. Pemetaan aksi ke kualifikasi dikelola lewat menu oleh pengguna yang diberi hak akses menu tersebut (opsional per bahan atau per peralatan) (`ADM-001`). Tidak ada bypass, termasuk super-admin (`HRS-010`). Setiap penolakan tercatat.
+
+*Kriteria penerimaan tambahan*
+
+- `AC-HRIS-11` Personel tanpa kualifikasi aktif tidak dapat menimbang, memverifikasi, menjalankan langkah, menginput atau menyetujui hasil uji, atau merilis, walau permintaan dikirim langsung ke API.
+- `AC-HRIS-12` Kualifikasi yang kedaluwarsa atau dicabut menolak aksi seketika, dan setiap penolakan tercatat.
+- `AC-HRIS-13` Impor berkas absensi yang sama dua kali tidak menggandakan log, dan baris yang ditolak dapat diunduh.
+- `AC-HRIS-14` Lembur yang sudah dibayar lewat payroll tidak dapat dibayar lagi.
+- `AC-HRIS-15` Pajak penghasilan yang dimasukkan atau diimpor tampil apa adanya pada payroll dan ekspor, tanpa dihitung ulang.
+
+**Aturan bisnis kunci.** `HRS-001` sampai `HRS-011` (AGENTS.md 7.19), `SEC-004`, `SEC-005`, `RET-008`, `AUD-001`, `AUD-002`, `TRX-001`, `TRX-002`, `UNT-007`, `UNT-008`.
+
+**Dokumen dan laporan.** Slip gaji, rekap payroll dan daftar transfer, rekap absensi, laporan cuti dan saldo, laporan lembur, daftar kontrak yang akan berakhir, matriks kualifikasi personel, daftar pinjaman, laporan terminasi.
 
 **Kriteria penerimaan**
 
-- `AC-SUP-01` Pengguna tanpa izin `ViewConfidential` tidak dapat melihat gaji, baik lewat halaman maupun API.
-- `AC-SUP-02` Persetujuan cuti, lembur, dan pengeluaran hanya oleh atasan langsung atau delegasi yang sah.
-- `AC-SUP-03` Slip gaji lama dicetak ulang identik setelah komponen gaji berubah.
+- `AC-HRIS-01` Pengguna tanpa izin `ViewConfidential` tidak dapat melihat gaji, baik lewat halaman maupun API.
+- `AC-HRIS-02` Cuti yang disetujui mengurangi carry-over lebih dulu, lalu jatah tahun berjalan. Saldo tidak pernah negatif, dan dua persetujuan serentak tidak menggandakan pengurangan.
+- `AC-HRIS-03` Pembatalan cuti mengembalikan saldo tepat sebesar yang dipakai.
+- `AC-HRIS-04` Hari libur dan hari non-kerja tidak dihitung dalam total hari cuti.
+- `AC-HRIS-05` Payroll yang sudah disetujui tidak dapat diubah; koreksi masuk sebagai penyesuaian pada periode berikutnya.
+- `AC-HRIS-06` Slip gaji lama dicetak ulang identik setelah komponen gaji berubah.
+- `AC-HRIS-07` Satu lembur tidak dapat dibayar dua kali.
+- `AC-HRIS-08` Cicilan pinjaman dipotong tepat sekali per periode dan sisa pinjaman konsisten dengan jadwal.
+- `AC-HRIS-09` Karyawan yang diterminasi tidak dapat login dan tidak dapat menyetujui dokumen setelah tanggal efektif.
+- `AC-HRIS-10` Persetujuan cuti, lembur, dan koreksi absensi hanya oleh atasan langsung atau delegasi yang sah.
 
-**Pertanyaan terbuka.** Cakupan payroll dan perpajakan; mesin absensi dan format datanya; aturan shift; perlindungan data pribadi karyawan, yang perlu dikonfirmasi bersama konsultan hukum (belum diverifikasi di dokumen ini).
+**Keputusan 24 November 2026.** Lembur dibayar lewat payroll saja; payroll hanya mencatat dan mengekspor tanpa rumus pajak; absensi lewat impor berkas saja; kualifikasi personel menjadi syarat aksi produksi dan mutu.
 
-**Rujukan logika (Phoenix).** Layanan HRIS untuk absensi, cuti, lembur, dan payroll; layanan persetujuan bertingkat dan delegasi wewenang.
+**Pertanyaan terbuka.** Kebijakan cuti (Q-26); data awal karyawan (Q-27); dasar perhitungan upah lembur (Q-28); daftar kualifikasi dan aksi yang mensyaratkannya (Q-29). Perlindungan data pribadi karyawan perlu dikonfirmasi bersama konsultan hukum (belum diverifikasi di dokumen ini).
+
+**Rujukan logika (Phoenix).** `Phoenix.Data/Services/HrisNew/`: `Attendance`, `Leave`, `OverTime`, `Payroll`, `Termination`, `Training`, `Promotion`, `Demotion`, `Rotation`, serta model di `Phoenix.Data/Models/HrisNew/`. Hanya sebagai sumber aturan bisnis (AGENTS.md bagian 10).
 
 ### 7.8 DOC — Dokumen dan laporan
 
@@ -722,13 +860,13 @@ Setiap modul memakai struktur yang sama: tujuan dan keterkaitan alur, aktor, pro
 
 *Mesin dokumen*
 
-- `FR-DOC-001` \[M1/Must\] Penomoran per jenis dokumen (prefiks, tahun, urutan). Apakah nomor boleh memiliki celah **\[TERBUKA\]**.
+- `FR-DOC-001` \[M1/Must\] Penomoran per jenis dokumen (prefiks, tahun, urutan). Tanpa celah untuk invoice, DO, SPK, dan penerimaan; jenis lain boleh bercelah (`ADM-002`).
 - `FR-DOC-002` \[M1/Must\] Template dokumen berversi (HTML dan CSS cetak) yang dirender ke PDF melalui Playwright. Versi template tercatat pada dokumen (`DOC-003`, `DOC-004`).
 - `FR-DOC-003` \[M1/Must\] Pratinjau dengan tanda air DRAFT, cetak, dan unduh PDF. Hanya dokumen terbit yang bersih (`DOC-006`).
 - `FR-DOC-004` \[M1/Must\] **Snapshot** saat terbit, cetak ulang identik, dan revisi sebagai dokumen baru (`DOC-001`, `DOC-002`).
 - `FR-DOC-005` \[M1/Must\] PDF terbit tersimpan lewat `IFileStorage` dengan metadata dan checksum, tidak pernah ditimpa (`FIL-001` sampai `FIL-009`).
 - `FR-DOC-006` \[M1/Must\] Cetak ulang tercatat: siapa, kapan, alasan (`Reprint`).
-- `FR-DOC-007` \[M1/Must\] **Kesesuaian dengan formulir referensi:** pengujian visual per halaman terhadap contoh, termasuk dokumen multi-halaman (`DOC-005`, `DOC-008`).
+- `FR-DOC-007` \[M1/Must\] Formulir sederhana bertata letak standar dirancang lebih dulu karena contoh resmi belum ada; formulir resmi menggantikannya lewat versi templat baru tanpa mengubah data. Pengujian visual per halaman, termasuk dokumen multi-halaman (`DOC-005`, `DOC-008`, `DOC-010`).
 - `FR-DOC-008` \[M2/Must\] Dokumen besar (mis. catatan batch) dirender asinkron lewat antrean dengan status dan notifikasi.
 - `FR-DOC-009` \[M2/Should\] Bahasa dokumen per customer atau per dokumen (`I18N-004`).
 - `FR-DOC-010` \[M1/Must\] Keamanan render: data di-escape dan renderer tanpa akses jaringan (`DOC-007`).
@@ -736,7 +874,7 @@ Setiap modul memakai struktur yang sama: tujuan dan keterkaitan alur, aktor, pro
 *Label QR*
 
 - `FR-DOC-015` \[M1/Must\] Pembuatan ID unik, cetak, cetak ulang, dan penonaktifan label untuk: wadah bahan, wadah tertimbang, drum WIP, karton, palet, dan lokasi (`LBL-001` sampai `LBL-004`).
-- `FR-DOC-016` \[M1/Must\] Template label per ukuran dan jenis. Jenis printer dan ukuran label **\[TERBUKA\]**.
+- `FR-DOC-016` \[M1/Must\] Template label per ukuran dan jenis. Cetak dari PDF lewat browser ke printer thermal biasa dengan tiga ukuran: Besar 100×150 mm, Sedang 100×70 mm, Kecil 60×40 mm (`LBL-005`).
 
 *Laporan*
 
@@ -747,7 +885,7 @@ Setiap modul memakai struktur yang sama: tujuan dan keterkaitan alur, aktor, pro
 
 **Aturan bisnis kunci.** `DOC-001` sampai `DOC-009`, `FIL-001` sampai `FIL-009`, `LBL-001` sampai `LBL-004`, `RET-001` sampai `RET-008`.
 
-**Katalog dokumen yang dibutuhkan.** Untuk setiap dokumen diperlukan **contoh formulir dari tim** agar PDF dapat dicocokkan. Status saat ini: belum ada contoh.
+**Katalog dokumen yang dibutuhkan.** Contoh formulir resmi belum ada. Untuk sementara dibuat formulir sederhana bertata letak standar (`DOC-010`); formulir resmi menggantikannya saat tersedia.
 
 | Dokumen | Modul | Milestone | Contoh formulir |
 | --- | --- | --- | --- |
@@ -786,11 +924,11 @@ Setiap modul memakai struktur yang sama: tujuan dan keterkaitan alur, aktor, pro
 **Kebutuhan fungsional**
 
 - `FR-ADM-001` \[M1/Must\] Akun individual: aktivasi, nonaktif, kunci, dan reset kata sandi. Tidak ada akun bersama (`SEC-005`).
-- `FR-ADM-002` \[M1/Must\] Autentikasi aman: token akses dan refresh, validasi sesi aktif, kebijakan kata sandi, dan penguncian akun. MFA atau SSO **\[TERBUKA\]**.
+- `FR-ADM-002` \[M1/Must\] Autentikasi aman: token akses dan refresh, validasi sesi aktif, kebijakan kata sandi, dan penguncian akun. MFA ditunda; M1 memakai autentikasi ulang saat tanda tangan (`ADM-003`).
 - `FR-ADM-003` \[M1/Must\] Grup, role, menu, dan izin dasar bawaan RyzCore, dengan perubahan lewat maker-checker.
 - `FR-ADM-004` \[M1/Must\] **Izin aksi sensitif** lewat tabel izin aksi terpisah; M1 mencakup `Post`, `Reverse`, `Adjust`, `Reprint`, `ManualEntry`; lainnya menyusul (AGENTS.md 7.12b).
 - `FR-ADM-005` \[M1/Must\] Pembatasan lingkup data ditegakkan di server: formula maklon, gaji, dan data per unit bisnis (`SEC-004`).
-- `FR-ADM-006` \[M1/Must\] **Persetujuan independen** ditegakkan service: pembuat tidak dapat menyetujui miliknya sendiri. Konfigurasi alur persetujuan (ambang nilai, bertingkat, delegasi) **\[TERBUKA\]**.
+- `FR-ADM-006` \[M1/Must\] **Persetujuan independen** ditegakkan service: pembuat tidak dapat menyetujui miliknya sendiri. Aturan persetujuan (ambang nilai, tingkat) diisi lewat menu oleh pengguna yang diberi hak akses; tanpa aturan berlaku default satu tingkat (`ADM-001`); delegasi lewat HRIS.
 - `FR-ADM-007` \[M1/Must\] Super-admin tidak mem-bypass pemisahan tugas dan tanda tangan elektronik (`SEC-006`).
 - `FR-ADM-008` \[M1/Must\] Audit trail otomatis (nilai sebelum dan sesudah) dan **riwayat atomik** untuk operasi kritis (`AUD-001`, `AUD-002`), dengan pencarian dan ekspor.
 - `FR-ADM-009` \[M3/Must\] **Tanda tangan elektronik:** autentikasi ulang, makna tanda tangan, waktu server, dan hash dokumen yang ditandatangani (`AUD-003`).
@@ -841,11 +979,11 @@ Mengikuti AGENTS.md bagian 8, dengan penyesuaian dari 5.3 (QC bahan masuk minima
 | Milestone | Isi | Hasil yang dapat didemonstrasikan |
 | --- | --- | --- |
 | **M1 Fondasi** | ADM penuh dasar, master data (item, pemasok, customer, produk, lokasi, satuan), ledger stok, status mutu (mesin), label QR, mesin dokumen, `IFileStorage` lokal, retensi, izin aksi sensitif, baseline produksi, resource bahasa, penghapusan QuestPDF | Login individual, master data, label QR tercetak, dokumen PDF dengan snapshot, ledger menolak stok negatif |
-| **M2 Bahan dan produksi inti** | PRC (PR, PO, penerimaan parsial, karantina, reservasi, transfer, opname), QC bahan masuk (minimal), formula dan BOM berversi, SPK, penimbangan, mixing, WIP | Bahan masuk sampai WIP berdrum dengan saldo per batch dan drum, pemakaian parsial, ketertelusuran bahan ke batch bulk |
+| **M2 Bahan dan produksi inti** | PRC (PR, PO, penerimaan parsial, karantina, reservasi, transfer, opname), QC bahan masuk (minimal), formula dan BOM berversi, SPK, penimbangan, mixing, WIP, HRIS minimal (karyawan dan kualifikasi personel sebagai syarat aksi) | Bahan masuk sampai WIP berdrum dengan saldo per batch dan drum, pemakaian parsial, ketertelusuran bahan ke batch bulk |
 | **M3 Mutu dan penyelesaian produk** | QMS lengkap (IPC, QC WIP dan FG, deviasi, CAPA, komplain, tinjauan batch, Rilis QA dengan tanda tangan elektronik), filling, packing, catatan batch, dasbor dan simulasi recall | Dari WIP sampai produk jadi Rilis; simulasi recall dua arah |
 | **M4 Komersial** | SO, Delivery (parsial, DO sebelum SO, pengaitan belakangan), retur | SO sampai DO terkonfirmasi tanpa stok ganda |
-| **M5 Keuangan dan integrasi** | Invoice parsial, AR, AP, pembayaran, clearance, rekonsiliasi dengan akuntansi | Invoice dari DO, pembayaran parsial, laporan rekonsiliasi |
-| **M6 Pendukung** | HR, absensi, payroll, pengeluaran operasional | Slip gaji dan rekap absensi |
+| **M5 Keuangan dan ekspor** | Invoice parsial, AR, AP, pembayaran, clearance, ekspor Excel/CSV berpipa, penguncian periode, pengeluaran operasional | Invoice dari DO, pembayaran parsial, ekspor invoice dengan total kontrol |
+| **M6 HRIS** | Data karyawan lengkap dan kontrak, jadwal dan impor absensi, cuti, lembur (dibayar lewat payroll), payroll (catat dan ekspor), pinjaman, sanksi, terminasi | Absensi, cuti, lembur, dan slip gaji dari satu data karyawan |
 
 **Gerbang penutupan tiap milestone:** seluruh kebutuhan Must milestone itu lolos kriteria penerimaannya, skenario uji wajib hijau, build dan migration terverifikasi, dokumen PDF modul sesuai formulir referensi, dan review oleh supervisor.
 
@@ -861,9 +999,9 @@ Pembangunan lintas milestone mengikuti urutan ketergantungan di 5.2. Modul di lu
 | R4 | Konkurensi stok | Stok negatif atau pemakaian ganda | Rowversion, constraint database, tes dua pengguna serentak (`TRX-004`) |
 | R5 | RyzCore adalah kerangka administrasi, bukan domain manufaktur | Estimasi usaha terlalu rendah | Seluruh domain manufaktur dihitung sebagai pembangunan baru; Phoenix hanya referensi logika |
 | R6 | Adopsi di lantai produksi (pindai, tablet) | Pencatatan di luar sistem | Antarmuka pindai-dulu, pelatihan, uji coba di satu lini sebelum perluasan |
-| R7 | Software akuntansi belum ditentukan | Integrasi M5 tertunda | Batas integrasi di 7.18 AGENTS.md; mulai dengan berbasis file |
+| R7 | Software akuntansi belum ditentukan | Format impor software nanti bisa berbeda dari ekspor | Templat ekspor dapat dikonfigurasi (7.18 AGENTS.md); integrasi ditambah belakangan |
 | R8 | Hosting dan jaringan pabrik belum diputuskan | Ketersediaan dan lokasi data belum jelas | Kode portabel dan siap produksi; keputusan D6 dengan kriteria yang sudah ada |
-| R9 | Migrasi data awal (saldo stok, master, formula) belum direncanakan | Go-live tertunda atau saldo awal salah | Susun rencana migrasi dan saldo awal sebagai dokumen turunan; saldo awal masuk ledger sebagai transaksi |
+| R9 | Migrasi data awal: saldo stok lewat opname, master lewat templat impor Excel, formula lewat UI (\`MIG-001\`) | Go-live tertunda atau saldo awal salah | Susun rencana migrasi dan saldo awal sebagai dokumen turunan; saldo awal masuk ledger sebagai transaksi |
 | R10 | Perangkat keras (printer label, pemindai, tablet, jaringan) belum ditetapkan | Label tidak terbaca atau pemindaian lambat | Tetapkan spesifikasi perangkat sebelum M2; uji label dan pemindai di lantai produksi |
 | R11 | Perluasan cakupan HR dan payroll | Mengganggu jalur utama | Batasi cakupan M6; kerjakan setelah M1 sampai M5 |
 | R12 | Ketergantungan pada Chromium untuk PDF | Kegagalan render atau hasil berbeda | Versi dikunci, worker terpisah, pengujian visual (`DOC-004`, `DOC-008`) |
@@ -872,30 +1010,37 @@ Pembangunan lintas milestone mengikuti urutan ketergantungan di 5.2. Modul di lu
 
 Beberapa pertanyaan di modul digabung di sini agar dapat dijawab sekali. Dua yang paling berpengaruh ditandai.
 
-| # | Pertanyaan | Dijawab oleh | Dampak |
+| # | Pertanyaan | Status (24 Nov 2026) | Dampak |
 | --- | --- | --- | --- |
-| Q-01 | **Kategori produk** (kosmetik, obat, pangan) dan regulasi yang berlaku | Direktur, QA | Retensi batch, validasi, format catatan batch |
-| Q-02 | **Software akuntansi** yang dipakai dan batas peran AR/AP | Direktur, Finance | Desain M5, rekonsiliasi |
-| Q-03 | Contoh formulir untuk seluruh dokumen di katalog 7.8 | Tiap departemen | Template PDF |
-| Q-04 | Jumlah pabrik, lini, dan pengguna serentak | Direktur, Produksi | Skala dan hosting |
-| Q-05 | Kualitas jaringan pabrik dan kapasitas tim IT | IT | Keputusan D6 |
-| Q-06 | Definisi pemicu Start dan Finish otomatis | Produksi | `FR-MFG-021` |
-| Q-07 | Format nomor batch bulk dan batch produk jadi, serta hubungannya | Produksi, QA | `FR-MFG-012`, `FR-MFG-064` |
-| Q-08 | Aturan penggabungan batch atau drum dan siapa yang menyetujui | QA, Produksi | `FR-MFG-056` |
-| Q-09 | Integrasi timbangan digital: perlu di fase mana | Produksi, IT | `FR-MFG-032` |
-| Q-10 | Skema klasifikasi deviasi dan prosedur OOS | QA | `FR-QMS-024`, `FR-QMS-042` |
-| Q-11 | Sampel pertinggal, stabilitas, dan sertifikat analisis produk jadi | QA | Cakupan QMS |
-| Q-12 | Alasan DO mendahului SO dan batas waktu pengaitan | Sales, Logistik | `FR-DLV-021` |
-| Q-13 | Pemicu invoice (per pengiriman, termin, gabungan), uang muka, faktur pajak | Finance | `FR-FIN-011`, `FR-FIN-013` |
-| Q-14 | Harga, diskon, PPN, dan mata uang asing pada SO dan invoice | Sales, Finance | `FR-SLS-005`, `FR-FIN-001` |
-| Q-15 | Batas kredit: apakah piutang jatuh tempo memblokir SO atau DO | Finance, Sales | `FR-FIN-020` |
-| Q-16 | Kualifikasi pemasok dan rencana sampling saat kedatangan | Purchasing, QC | `FR-PRC-002`, `FR-QMS-010` |
-| Q-17 | Kebijakan PO tanpa PR dan ambang persetujuan PR, PO, SO | Direktur, Purchasing | Alur persetujuan |
-| Q-18 | Cakupan payroll (pajak dan jaminan sosial), mesin absensi, aturan shift | HR | Lingkup M6 |
-| Q-19 | Penomoran tanpa celah, jenis printer dan ukuran label | Tiap departemen, IT | `FR-DOC-001`, `FR-DOC-016` |
-| Q-20 | MFA atau SSO, kebijakan kata sandi, delegasi wewenang | IT, Direktur | `FR-ADM-002`, `FR-ADM-006` |
-| Q-21 | Rencana migrasi data awal: saldo stok, master, formula | Gudang, Produksi, IT | Go-live |
-| Q-22 | Pemeliharaan mesin, kalibrasi, dan studi stabilitas: dalam atau di luar lingkup | Direktur, QA | Lingkup fase berikutnya |
+| Q-01 | Kategori produk dan regulasi yang berlaku | **Diputuskan:** barang konsumsi umum; retensi default dan flag opsional (`QLT-007`); ditinjau ulang bila ada izin edar atau sertifikasi spesifik (K4) | Retensi batch, validasi, flag opsional (`QLT-007`) |
+| Q-02 | Software akuntansi | **Diputuskan:** tidak ada integrasi; ekspor Excel atau CSV berpipa | Format ekspor M5 |
+| Q-03 | Contoh formulir | **Diputuskan:** belum ada; dibuat formulir sederhana bertata letak standar (`DOC-010`) | Templat PDF |
+| Q-04 | Jumlah pabrik, lini, pengguna serentak | **Diputuskan:** asumsi 1 pabrik, 3 lini, 50 pengguna terdaftar, 25 serentak (K2) | Skala dan hosting |
+| Q-05 | Jaringan pabrik dan kapasitas tim IT | **Diputuskan:** satu server di LAN pabrik dengan backup ke lokasi kedua di Indonesia (K1, `INF-009`) | Keputusan D6 |
+| Q-06 | Pemicu Start dan Finish | **Diputuskan:** Start = tindakan sah pertama setelah line clearance; Finish = konfirmasi hasil aktual | `FR-MFG-021` |
+| Q-07 | Nomor batch | **Diputuskan:** produk jadi bernomor sendiri, turunan dari bulk | `FR-MFG-012`, `FR-MFG-064` |
+| Q-08 | Penggabungan batch atau drum | **Diputuskan:** produk sama, Lolos, persetujuan QA | `FR-MFG-056` |
+| Q-09 | Integrasi timbangan | **Diputuskan:** manual jalur normal, verifikasi kedua bahan kritis; integrasi fase lanjut | `FR-MFG-032` |
+| Q-10 | Klasifikasi deviasi dan prosedur OOS | **Diputuskan:** tiga tingkat, mengikuti SOP yang ada | `FR-QMS-024`, `FR-QMS-042` |
+| Q-11 | Sampel pertinggal, stabilitas, sertifikat analisis produk jadi | **Sementara:** opsional lewat flag sampai kategori regulasi jelas | Cakupan QMS |
+| Q-12 | DO sebelum SO | **Diputuskan:** batas 14 hari dapat dikonfigurasi; multi-SO dengan persetujuan | `FR-DLV-021`, `FR-DLV-023` |
+| Q-13 | Pemicu invoice, uang muka, faktur pajak | **Diputuskan:** produk sendiri per pengiriman, maklon per termin; uang muka sebagai termin; faktur pajak di luar Kulla | `FR-FIN-011`, `FR-FIN-013` |
+| Q-14 | Harga, diskon, PPN, mata uang | **Diputuskan:** daftar harga sederhana, PPN dicatat, IDR saja; diskon di luar lingkup awal | `FR-SLS-005`, `FR-FIN-001` |
+| Q-15 | Batas kredit | **Diputuskan:** peringatan | `FR-FIN-020` |
+| Q-16 | Kualifikasi pemasok dan sampling kedatangan | **Diputuskan:** status kualifikasi sederhana | `FR-PRC-002` |
+| Q-17 | PO tanpa PR dan ambang persetujuan | **Diputuskan:** ambang lewat menu, default satu tingkat (`ADM-004`); PO tanpa PR diizinkan dengan alasan dan persetujuan (`PRC-002`) | Alur persetujuan |
+| Q-18 | Cakupan payroll | **Diputuskan:** catat dan ekspor, tanpa rumus pajak | `FR-HRIS-046` |
+| Q-19 | Penomoran dan label | **Diputuskan:** tanpa celah untuk INV, DO, SPK, penerimaan; label dicetak dari PDF ke printer thermal biasa, tiga ukuran (`LBL-005`) | `FR-DOC-001`, `FR-DOC-016` |
+| Q-20 | MFA atau SSO, kata sandi, delegasi | **Diputuskan:** M1 kata sandi dan autentikasi ulang saat tanda tangan; MFA ditunda; delegasi lewat HRIS | `FR-ADM-002` |
+| Q-21 | Migrasi data awal | **Diputuskan:** opname penuh dan saldo awal lewat ledger; migrasi master dan formula tetap perlu rencana | Go-live |
+| Q-22 | Pemeliharaan mesin, kalibrasi, stabilitas | **Diputuskan:** fase berikutnya | Lingkup |
+| Q-23 | Kompensasi lembur | **Diputuskan:** dibayar lewat payroll | `FR-HRIS-031` |
+| Q-24 | Kualifikasi personel | **Diputuskan:** menjadi syarat aksi | `FR-HRIS-063`, `FR-HRIS-064` |
+| Q-25 | Sumber data absensi | **Diputuskan:** impor berkas saja; format berkas fase berikutnya | `FR-HRIS-013`, `FR-HRIS-016` |
+| Q-26 | Kebijakan cuti | **Diputuskan:** mulai tahunan, sakit, izin, cuti bersama; angka dari HR | `FR-HRIS-020` |
+| Q-27 | Data awal karyawan | **Diputuskan:** impor Excel | `FR-HRIS-008` |
+| Q-28 | Dasar upah lembur | **Diputuskan:** diisi HR dan Finance lewat menu (`rf_hris_overtime_rule`) | `FR-HRIS-034` |
+| Q-29 | Daftar kualifikasi dan aksi yang mensyaratkannya | **Diputuskan:** dikelola lewat menu oleh pengguna yang diberi hak akses | `FR-HRIS-064` |
 
 ## 12. Lampiran
 
@@ -903,12 +1048,12 @@ Beberapa pertanyaan di modul digabung di sini agar dapat dijawab sekali. Dua yan
 
 | Awalan | Arti |
 | --- | --- |
-| `FR-<MODUL>-nnn` | Kebutuhan fungsional. MODUL: SLS, PRC, MFG, QMS, DLV, FIN, SUP, DOC, ADM |
+| `FR-<MODUL>-nnn` | Kebutuhan fungsional. MODUL: SLS, PRC, MFG, QMS, DLV, FIN, HRIS, DOC, ADM |
 | `AC-<MODUL>-nn` | Kriteria penerimaan tingkat PRD (dirinci menjadi skenario uji di SRS) |
 | `NFR-nn` | Kebutuhan non-fungsional |
-| `T01`–`T16`, `X1`–`X8` | Tahap alur utama dan alur pengecualian |
-| `G1`–`G6`, `R1`–`R12`, `Q-01`–`Q-22` | Tujuan, risiko, pertanyaan terbuka |
-| `STK-`, `QLT-`, `WIP-`, `TRC-`, `TRX-`, `AUD-`, `DOC-`, `LBL-`, `FIL-`, `INF-`, `SEC-`, `DLV-`, `MKL-`, `UNT-`, `RET-`, `PRD-`, `DEP-`, `I18N-`, `ACC-` | Aturan teknis dan bisnis di AGENTS.md |
+| `T01`–`T16`, `X1`–`X8`, `H01`–`H07` | Tahap alur utama, alur pengecualian, dan alur SDM |
+| `G1`–`G6`, `R1`–`R12`, `Q-01`–`Q-27` | Tujuan, risiko, pertanyaan terbuka |
+| `STK-`, `QLT-`, `WIP-`, `TRC-`, `TRX-`, `AUD-`, `DOC-`, `LBL-`, `FIL-`, `INF-`, `SEC-`, `DLV-`, `MKL-`, `UNT-`, `RET-`, `PRD-`, `DEP-`, `I18N-`, `EXP-`, `HRS-`, `MFG-`, `PRC-`, `FIN-`, `ADM-` | Aturan teknis dan bisnis di AGENTS.md |
 
 ### 12.2 Rujukan logika PhoenixERP per modul
 
@@ -917,16 +1062,16 @@ Hanya sebagai sumber aturan bisnis; kode tidak disalin (AGENTS.md bagian 10). Ja
 | Modul | Rujukan |
 | --- | --- |
 | PRC | Layanan PR, RFQ, PO, penerimaan barang, dan retur barang di `Phoenix.Data/Services/Finance/Transaction/` |
-| FIN | Layanan invoice client, AR, aging AP, bank payment dan received, jurnal, rekonsiliasi, kas kecil; pemetaan jurnal dan periode di `.../MasterData/` |
+| FIN | Layanan invoice client, AR, aging AP, bank payment dan received, jurnal, kas kecil; pemetaan jurnal dan periode di `.../MasterData/` |
 | ADM | Layanan template dan kondisi persetujuan serta delegasi wewenang di `Phoenix.Data/Services/Um/`; aturan akses di `Dokumentasi/NAVA.txt` |
-| SUP | Layanan HRIS untuk absensi, cuti, lembur, dan payroll |
+| HRIS | `Phoenix.Data/Services/HrisNew/` (Attendance, Leave, OverTime, Payroll, Termination, Training, Promotion, Demotion, Rotation) dan model di `Phoenix.Data/Models/HrisNew/`. Rumus pajak berada di prosedur tersimpan yang tidak ada di repositori |
 | SLS, MFG, QMS, DLV | **Tidak ada padanan.** Dibangun baru di atas RyzCore |
 
 ### 12.3 Langkah berikutnya
 
-1. Tinjau dan setujui PRD ini; jawab Q-01 dan Q-02 lebih dulu.
-2. Kumpulkan contoh formulir (Q-03) dan rencana migrasi data awal (Q-21).
-3. Susun SRS per modul untuk M1 lebih dulu, termasuk model data inti (ledger, lot, wadah, WIP) dan matriks izin.
+1. Tinjau dan setujui PRD ini; konfirmasi sisa pertanyaan: Q-01 (kategori regulasi spesifik), Q-04 dan Q-05 (skala dan jaringan pabrik), Q-17 (PO tanpa PR), dan Q-19 (printer dan ukuran label).
+2. Rancang formulir sederhana untuk 15 jenis dokumen di katalog 7.8 dan rencana opname penuh untuk saldo awal (Q-21).
+3. Susun SRS per modul untuk M1 lebih dulu, termasuk model data inti dan matriks izin.
 4. Jalankan generator RyzCore dan mulai M1 melalui gerbang bagian 3 AGENTS.md.
 
 ### 12.4 Riwayat revisi
@@ -934,3 +1079,6 @@ Hanya sebagai sumber aturan bisnis; kode tidak disalin (AGENTS.md bagian 10). Ja
 | Versi | Tanggal | Catatan |
 | --- | --- | --- |
 | 0.1 | 24 Nov 2026 | Draft awal: alur disusun ulang, sembilan modul, NFR, milestone, risiko, pertanyaan terbuka |
+| 0.2 | 24 Nov 2026 | Integrasi akuntansi diganti ekspor Excel/CSV berpipa; bentuk fisik produk liquid dan solid; modul pendukung diganti **HRIS** dengan alur H01 sampai H07 dan kebutuhan rinci (logika dari Phoenix); pengeluaran operasional dipindah ke FIN |
+| 0.3 | 24 Nov 2026 | Keputusan HRIS: lembur dibayar lewat payroll; payroll hanya mencatat dan mengekspor (tanpa rumus pajak); absensi lewat impor berkas; kualifikasi personel menjadi syarat aksi dan HRIS minimal masuk M2 |
+| 0.4 | 24 Nov 2026 | Keputusan lanjutan atas Q-01 sampai Q-29 (lihat tabel pertanyaan): bentuk fisik liquid, semi-solid, solid; saldo awal lewat ledger; bobot manual; nomor batch turunan; penggabungan bersyarat; termin maklon; PPN dicatat, IDR saja; aturan persetujuan dan kualifikasi lewat menu |

@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Kulla — Aplikasi ERP</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>body{margin:0}a{color:inherit;text-decoration:none}.n{display:block;padding:12px 14px;border-radius:8px;color:#E3DDD0;font-weight:500}.r{display:grid;grid-template-columns:1.2fr 1.4fr 1fr 1.2fr 1fr;gap:12px;align-items:center;padding:14px 20px;border-top:1px solid #E3DDD0;font-size:15px;min-width:720px}.m{font-family:'JetBrains Mono',monospace;font-variant-numeric:tabular-nums;text-align:right}.s{display:inline-block;padding:4px 10px;border-radius:999px;font-size:13px;font-weight:600}</style>
+</helmet>
+<div style="display:flex;min-height:720px;background:#F6F2EA;color:#1F2328;font-family:Inter,system-ui,sans-serif">
+<aside style="width:232px;flex:none;background:#1B2A4A;padding:24px 16px">
+<div style="display:flex;align-items:center;gap:10px;padding:0 8px 28px"><svg width="30" height="30" viewBox="0 0 40 40" role="img" aria-label="Logo Kulla"><rect width="10" height="40" rx="2" fill="#F6F2EA"/><rect x="14" y="15" width="12" height="10" rx="2" fill="#E2672B"/><rect x="28" y="4" width="12" height="10" rx="2" fill="#F6F2EA"/><rect x="28" y="26" width="12" height="10" rx="2" fill="#F6F2EA"/></svg><span style="font-family:Fraunces,Georgia,serif;font-size:26px;font-weight:600;color:#F6F2EA">kulla</span></div>
+<nav><a class="n" href="#">Ringkasan</a><a class="n" href="#">Keuangan</a><a class="n" href="#">Inventaris</a><a class="n" href="#" style="background:#2A3C63;color:#FFFFFF">Penjualan</a><a class="n" href="#">SDM</a></nav>
+</aside>
+<main style="flex:1;min-width:0;padding:32px 40px">
+<div style="display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap">
+<div><h1 style="margin:0;font-family:Fraunces,Georgia,serif;font-weight:500;font-size:36px;color:#1B2A4A">Penjualan</h1><div style="margin-top:4px;color:#5A5E65;font-size:14px">Data contoh untuk keperluan mockup</div></div>
+<a href="#" style="background:#E2672B;color:#FFFFFF;padding:12px 22px;border-radius:8px;font-size:18px;font-weight:700">Buat faktur</a>
+</div>
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px;margin:28px 0">
+<div style="background:#FFFFFF;border:1px solid #E3DDD0;border-radius:12px;padding:20px"><div style="color:#5A5E65;font-size:14px">Faktur terbuka</div><div style="font-family:'JetBrains Mono',monospace;font-size:26px;margin-top:6px;color:#1B2A4A">Rp 54,6 jt</div></div>
+<div style="background:#FFFFFF;border:1px solid #E3DDD0;border-radius:12px;padding:20px"><div style="color:#5A5E65;font-size:14px">Jatuh tempo</div><div style="font-family:'JetBrains Mono',monospace;font-size:26px;margin-top:6px;color:#1B2A4A">Rp 8,2 jt</div></div>
+<div style="background:#FFFFFF;border:1px solid #E3DDD0;border-radius:12px;padding:20px"><div style="color:#5A5E65;font-size:14px">Dibayar bulan ini</div><div style="font-family:'JetBrains Mono',monospace;font-size:26px;margin-top:6px;color:#1B2A4A">Rp 24,5 jt</div></div>
+</div>
+<div style="background:#FFFFFF;border:1px solid #E3DDD0;border-radius:12px;overflow-x:auto">
+<div class="r" style="border-top:0;font-size:13px;font-weight:600;color:#5A5E65"><div>No. Faktur</div><div>Pelanggan</div><div>Tanggal</div><div class="m" style="font-family:Inter,sans-serif">Total</div><div>Status</div></div>
+<div class="r"><div>INV-0142</div><div>PT Sinar Karya</div><div>18 Nov 2026</div><div class="m">24.500.000</div><div><span class="s" style="background:#E4F2EA;color:#1F6B42">Lunas</span></div></div>
+<div class="r"><div>INV-0143</div><div>CV Maju Bersama</div><div>19 Nov 2026</div><div class="m">12.750.000</div><div><span class="s" style="background:#FBF0D0;color:#7A5A06">Menunggu</span></div></div>
+<div class="r"><div>INV-0144</div><div>Toko Anugerah</div><div>02 Nov 2026</div><div class="m">8.200.000</div><div><span class="s" style="background:#F9E6E3;color:#A8321F">Jatuh tempo</span></div></div>
+<div class="r"><div>INV-0145</div><div>PT Nusa Logistik</div><div>21 Nov 2026</div><div class="m">41.900.000</div><div><span class="s" style="background:#FBF0D0;color:#7A5A06">Menunggu</span></div></div>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":720}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>
