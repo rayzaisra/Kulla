@@ -10,6 +10,7 @@
 > Perubahan v0.7: keputusan lanjutan 24 Nov 2026 diterapkan (harga satuan `(18,4)`, saldo awal lewat ledger, bobot manual, nomor batch produk jadi turunan, penggabungan batch bersyarat, aturan persetujuan dan kualifikasi lewat menu, termin maklon, toleransi kelebihan kirim, PPN dicatat, IDR saja); bagian 7.20 baru (`MFG-`, `DLV-006/007`, `FIN-001..005`, `ADM-001..003`, `PRC-001`, `QLT-007`, `DOC-010`); bagian 4.2 dirampingkan.
 > Perubahan v0.8: seluruh hal terbuka ditutup dengan keputusan sederhana untuk tahap pengembangan (hosting, skala, penyimpanan file, kategori produk, PO tanpa PR, label, PPN, default persetujuan, migrasi master); aturan `INF-009`, `LBL-005`, `FIN-006`, `PRC-002`, `ADM-004`, `MIG-001`; bagian 4.2 menjadi daftar tinjau ulang saat go-live.
 > Perubahan v0.9: kontrak API di `API_CONTRACT.md` menjadi acuan endpoint (bagian 6).
+> Perubahan v1.0: Penambahan arsitektur Workspace Carousel & Multi-Tab. Framework RyzCore dimodifikasi agar setelah login user masuk ke halaman Workspace (bukan langsung dashboard). Klik modul akan membuka tab browser baru. Penambahan skema RBAC Modul (um_module, um_group_module), dan pemisahan layout (WorkspaceLayout vs MainLayout).
 > Bagian bertanda **[TERBUKA]** belum diputuskan: jangan diasumsikan, tanyakan.
 
 ## 0. Cara memakai file ini
@@ -94,6 +95,8 @@ Pekerjaan berjalan per **milestone** (bagian 9), melalui **code review**, dan di
 | Lingkungan | **Pengembangan lokal** saja saat ini, tetapi kode **wajib siap produksi** sejak awal (7.16). Hosting dan lokasi data **ditunda** |
 | Akuntansi | **Tidak ada integrasi.** Data keuangan keluar lewat **ekspor Excel atau CSV berdelimiter pipa (`\|`)** (7.18). Integrasi dapat ditambahkan nanti bila software ditentukan |
 | Referensi logika | PhoenixERPWebApp (bagian 10) |
+| Navigasi Aplikasi | Alur: Login → Workspace (Carousel Modul) → Klik Modul → Buka Tab Browser Baru. Pemisahan layout: WorkspaceLayout (tanpa sidebar) dan MainLayout (dengan sidebar untuk di dalam modul). |
+| Hak Akses Modul| Filtering modul di Workspace berdasarkan tabel um_group_module. Modul SET (Setting) dikunci secara eksklusif menggunakan user-user yang memiliki group_id = 00 pada table um_user_group. |
 
 ### 4.2 Tinjau ulang saat go-live
 
@@ -165,6 +168,11 @@ Tabel Kulla memakai awalan **peran** lalu **kode modul pemilik**, sehingga asal 
 
 Rancangan tabel lengkap ada di `TECH_DESIGN.md`. Nama final tabel baru tetap diajukan lewat gerbang bagian 3.
 
+### Modifikasi Framework
+- um_module (Master data 10 modul Kulla: SLS, PRC, MFG, QMS, DLV, FIN, HRIS, DOC, ADM, SET).
+- um_group_module (Tabel mapping hak akses Role ke Modul, menggunakan awalan um_ karena termasuk ranah akses pengguna bawaan RyzCore).
+- Modifikasi tabel um_menu : Tambah kolom module_id (nvarchar,50) agar menu sidebar bisa difilter sesuai modul yang sedang dibuka.
+
 ## 6. Aturan RyzCore yang berlaku penuh
 
 Ringkasan saja; sumbernya skill RyzCore. Jika berbeda, skill menang.
@@ -184,6 +192,9 @@ Ringkasan saja; sumbernya skill RyzCore. Jika berbeda, skill menang.
 - Jangan menulis baris `tb_audit_trail` manual untuk CRUD biasa.
 - Endpoint baru mengikuti **`API_CONTRACT.md`** (amplop, paginasi dengan daftar putih, izin menu dan aksi sensitif, `Idempotency-Key`, `rowVersion`, kode kesalahan bisnis). Perubahan kontrak tidak boleh memutus klien Blazor.
 - Jangan mengklaim build, migration, login, atau tes berhasil jika tidak dijalankan.
+- Aturan Layout & Routing: Rute /workspace wajib menggunakan WorkspaceLayout.razor (tanpa sidebar). Rute di dalam modul (misal /mfg/...) wajib menggunakan MainLayout.razor (dengan sidebar).
+- Aturan Multi-Tab: Perpindahan dari Workspace ke Modul dilarang menggunakan navigasi internal Blazor (NavigationManager.NavigateTo). Wajib menggunakan interop JavaScript window.open(url, '_blank') agar terbuka di tab baru.
+- Aturan Sesi Multi-Tab: Karena membuka tab baru, state autentikasi (JWT Token) wajib disimpan di LocalStorage atau Cookie (bukan SessionStorage), agar tab browser yang baru otomatis mengenali sesi user tanpa perlu login ulang.
 
 ## 7. Perluasan Kulla di atas RyzCore
 
@@ -469,6 +480,16 @@ Aturan berikut berasal dari keputusan 24 November 2026 dan berlaku bersama atura
 - `MIG-001` Data awal masuk lewat **templat impor Excel** (item, pemasok, customer, lokasi, daftar harga, karyawan) dengan alat impor generik: validasi baris, penolakan baris yang dapat diunduh, checksum berkas, idempoten. Formula diinput lewat UI. Stok lewat opname penuh (`STK-009`).
 - `DOC-010` Selama formulir resmi belum ada, dokumen memakai **formulir sederhana bertata letak standar** (templat berversi). Formulir resmi menggantikannya lewat versi templat baru tanpa mengubah data. Rancangan 15 dokumen ada di `DOCUMENT_FORMS.md`.
 
+### 7.21 Workspace, Carousel, dan Multi-Tab
+- WSP-001 Halaman Workspace menampilkan modul berbentuk Carousel (icon dan label) dengan animasi transisi yang halus.
+- WSP-002 Modul yang ditampilkan hanya modul yang terdaftar di um_group_module untuk group id user tersebut.
+- WSP-003 Modul SET (Setting) dilarang dimasukkan ke dalam mapping um_group_module. Akses ke modul SET hanya diizinkan jika user memiliki group_id = 00 di database.
+- WSP-004 Keamanan API (Direct URL): Meskipun icon disembunyikan di UI, jika user mengetik URL modul secara manual (misal: /finance/dashboard) dan ia tidak punya hak akses, API wajib mengembalikan 403 Forbidden. Frontend harus mengarahkan user kembali ke /workspace.
+- WSP-005 State Sesi: Saat login, token disimpan agar bisa dibaca lintas tab. Saat user menekan "Log Out" di tab mana pun, semua tab harus mendeteksi logout tersebut (misalnya melalui event storage pada LocalStorage) dan menghapus sesi.
+- WSP-006 Filter Sidebar: Sidebar di dalam modul hanya boleh menampilkan menu yang memiliki module_id yang sesuai dengan modul yang sedang aktif.
+
+
+
 ## 8. Modul dan urutan milestone
 
 | Milestone | Isi | Catatan |
@@ -561,6 +582,11 @@ Jalur relatif terhadap repositori Phoenix.
 - Pembagian nilai (invoice parsial, skala formula) selalu berjumlah sama dengan total; pembulatan `AwayFromZero` benar di batas (`UNT-007`, `UNT-008`).
 - Pemeriksaan resource bahasa: tidak ada teks UI yang ditulis langsung, dan kunci yang hilang terdeteksi (`I18N-002`).
 - Pemindaian dependensi: tidak ada QuestPDF atau paket berlisensi terlarang di solusi (`DEP-001`, `DEP-002`).
+- Login berhasil diarahkan ke /workspace, bukan /dashboard.
+- User biasa tidak melihat icon modul SET di carousel, dan mendapatkan error 403 jika memaksa akses via URL.
+- User hanya melihat modul yang di-assign ke group_id-nya di tabel um_group_module.
+- Klik modul di carousel membuka tab browser baru dan langsung masuk ke dashboard modul tanpa diminta login ulang.
+- Logout di satu tab, menghapus sesi di tab browser lainnya.
 
 ### 11.2 Definition of Done
 
