@@ -45,9 +45,9 @@ flowchart LR
 
 ```mermaid
 erDiagram
-    um_group_app ||--o{ um_group_menu_action : grants
-    um_menu ||--o{ um_group_menu_action : scopes
-    enum_permission_action ||--o{ um_group_menu_action : action
+    um_group_app ||--o{ um_group_menu : grants
+    um_menu ||--o{ um_group_menu : scopes
+    enum_permission_action ||--o{ um_group_menu : action_code
     rf_doc_type ||--o{ rf_adm_approval_rule : approval_rules
     rf_doc_type ||--o{ tb_doc_sequence : numbering
     rf_doc_type ||--o{ rf_doc_template : templates

@@ -1,6 +1,6 @@
 # TASKS — Rencana Kerja Bertahap Kulla ERP Manufacturing
 
-> Status: **DRAFT v0.2** (1 Desember 2026). Dasar: PRD v0.4, `TECH_DESIGN.md` v0.5, `API_CONTRACT.md`, `DOCUMENT_FORMS.md`, AGENTS.md v0.9, FRAMEWORK_MODIFICATION.md
+> Status: **DRAFT v0.2** (1 Desember 2026). Dasar: PRD v0.4, `TECH_DESIGN.md` v0.5, `API_CONTRACT.md`, `DOCUMENT_FORMS.md`, AGENTS.md v1.0, FRAMEWORK_MODIFICATION.md
 > Prinsip: **task kecil, satu PR per task, dikerjakan berurutan.** Task yang mengubah kode framework atau skema melewati gerbang analisis → usulan → persetujuan (AGENTS.md bagian 3) sebelum implementasi.
 
 ## 0. Cara memakai
@@ -100,7 +100,7 @@ Setiap grup dikerjakan berurutan; **grup A, B, dan C dapat berjalan sebelum mast
 | ID | Task | Jenis | Ukuran | Dependensi | Kriteria selesai |
 |---|---|---|---|---|---|
 | M1-C01 | **Baca `PermissionService` dan alur `um_group_menu`** (TQ-05, TQ-14); tulis usulan desain final | Doc | S | P1-12 | Usulan disetujui |
-| M1-C02 | **`um_group_menu_action`**, `enum_permission_action`, dan perluasan `RequireMenuAccess` untuk `Post`, `Reverse`, `Adjust`, `Reprint`, `ManualEntry` | Backend | M | M1-C01, M1-B03 | Pengguna dengan flag tambah/ubah saja ditolak pada aksi sensitif |
+| M1-C02 | **`um_group_menu`**, `enum_permission_action`, dan perluasan `RequireMenuAccess` untuk `Post`, `Reverse`, `Adjust`, `Reprint`, `ManualEntry` | Backend | M | M1-C01, M1-B03 | Pengguna dengan flag tambah/ubah saja ditolak pada aksi sensitif |
 | M1-C03 | **Halaman pemetaan aksi per grup dan pemetaan Modul ke Role** (maker-checker, mengikuti pola grup yang ada). Termasuk UI untuk memilih modul mana saja yang bisa diakses oleh grup tersebut di Workspace Carousel. | UI | M | M1-C02 | Admin dapat memberi aksi ke grup dan memapping modul yang tampil di carousel user |
 | M1-C04 | **`um_group_data_scope`** dan penerapan di query service contoh | Backend | S | M1-C02 | Data di luar lingkup tidak terlihat |
 | M1-C05 | **`rf_adm_approval_rule`**, **`tb_adm_document_approval`** dengan `CHECK` pembuat ≠ penyetuju, dan seed default satu tingkat (`ADM-001`, `ADM-004`) | Backend | M | M1-B03 | Tes `SOD_SAME_USER` hijau; dokumen tanpa grup penyetuju tidak dapat diajukan |

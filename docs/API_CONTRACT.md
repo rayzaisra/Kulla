@@ -419,6 +419,7 @@ Pengujian tambahan per kasus ada di AGENTS.md 11.1.
 | 6 | Endpoint `Auth/reauth` dan token autentikasi ulang | `ADM-003`, `AUD-003` |
 | 7 | Penamaan controller berawalan modul | `DB-001` |
 | 8 | Pemetaan status 202 untuk job asinkron | 2.11 |
+| 9 | Endpoint baru: `GET /api/auth/my-modules` untuk mengambil list modul berdasarkan User ID / Role ID yang login. | Framework_modification.md untuk menampilkan modul pada workspace |
 
 Seluruhnya diajukan lewat gerbang bagian 3 AGENTS.md sebelum implementasi; tidak ada yang mengubah bentuk amplop yang sudah dipakai klien Blazor.
 

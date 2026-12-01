@@ -1,7 +1,7 @@
 # TECH_DESIGN — Kulla ERP Manufacturing
 
 > Status: **DRAFT v0.5** (24 Nov 2026) — rancangan database untuk ditinjau technical supervisor.
-> Dasar: PRD Kulla v0.1, AGENTS.md v0.3, skill `ryzcore-skill`, dan `FRAMEWORK-REFERENCE.md` RyzCore.
+> Dasar: PRD Kulla v0.1, AGENTS.md v1.0, skill `ryzcore-skill`, dan `FRAMEWORK-REFERENCE.md` RyzCore.
 > Cakupan dokumen ini: **rancangan tabel**. Belum ada kode, migration, atau stored procedure yang dibuat atau dijalankan.
 
 ## 0. Perubahan dari PRD v0.1 dan keputusan terbaru
@@ -68,7 +68,7 @@ Tabel baru Kulla semuanya masuk database **utama**. Riwayat kritis (ledger, stat
 | `tb_` immutable | Ledger stok, riwayat status, tanda tangan, snapshot, log cetak | **Tanpa kelas dasar** | Hanya insert. `isDeleted` tidak dipakai (`AUD-005`) |
 | `enum_` | Nilai enumerasi referensi | Mengikuti pola `enum_*` bawaan | Seeder |
 | `temp_*_pending` | Staging maker-checker | Pola bawaan | Hanya untuk fitur CRUD yang memakainya |
-| `um_` | Pengguna dan akses | Bawaan RyzCore | Hanya penambahan `um_group_menu_action` dan `um_group_data_scope` |
+| `um_` | Pengguna dan akses | Bawaan RyzCore | Hanya penambahan `um_module`,`um_group_module` dan `um_group_data_scope`. Penambahan kolom module_id pada table `um_menu` dan kolom action_code pada table `um_group_menu` |
 
 Aturan RyzCore yang tetap berlaku: properti entity turunan `lower_snake_case`, kolom dasar (`isActive`, `createdBy`, dan seterusnya) tidak diulang, kolom dasar nullable, satu kelas per file, kelas dan file bernama sama dengan tabel.
 
@@ -170,7 +170,7 @@ Jumlah tabel baru sekitar **197**. Tabel bertanda ★ dirinci kolomnya di bagian
 
 | Modul | Tabel |
 |---|---|
-| **Fondasi dan ADM** | `um_group_menu_action`★, `um_group_data_scope`, `enum_permission_action`, `rf_adm_approval_rule`, `rf_adm_reason_code`, `rf_adm_setting`, `rf_adm_retention_policy`★, `tb_adm_document_approval`★, `tb_adm_esignature`★, `tb_adm_status_history`★, `tb_adm_idempotency_key`★, `tb_adm_outbox_message`, `tb_adm_legal_hold` |
+| **Fondasi dan ADM** | `um_group_menu`★, `um_group_data_scope`, `enum_permission_action`, `rf_adm_approval_rule`, `rf_adm_reason_code`, `rf_adm_setting`, `rf_adm_retention_policy`★, `tb_adm_document_approval`★, `tb_adm_esignature`★, `tb_adm_status_history`★, `tb_adm_idempotency_key`★, `tb_adm_outbox_message`, `tb_adm_legal_hold` |
 | **Dokumen, label, file, ekspor (DOC)** | `rf_doc_type`★, `rf_doc_template`, `rf_doc_label_template`, `rf_doc_export_template`, `tb_doc_sequence`★, `tb_doc_document`★, `tb_doc_snapshot`★, `tb_doc_print_log`, `tb_doc_file`★, `tb_doc_label`★, `tb_doc_label_print_log`, `tb_doc_export`★, `tb_doc_export_item` |
 | **PRC dan stok** | `rf_prc_uom`, `rf_prc_uom_conversion`, `rf_prc_storage_condition`, `rf_prc_item`★, `rf_prc_item_fg`, `rf_prc_supplier`, `rf_prc_plant`, `rf_prc_warehouse`, `rf_prc_location`★, `rf_prc_receiving_check`, `tb_prc_purchase_request`, `tb_prc_purchase_request_line`, `tb_prc_purchase_order`★, `tb_prc_purchase_order_line`★, `tb_prc_po_line_pr_line`, `tb_prc_goods_receipt`★, `tb_prc_goods_receipt_line`★, `tb_prc_goods_receipt_inspection`, `tb_prc_lot`★, `tb_prc_container`★, **`tb_prc_stock_ledger`★**, **`tb_prc_stock_balance`★**, `tb_prc_stock_reservation`★, `tb_prc_stock_transfer`, `tb_prc_stock_transfer_line`, `tb_prc_stock_adjustment`, `tb_prc_stock_adjustment_line`, `tb_prc_stock_count`, `tb_prc_stock_count_line`, `tb_prc_disposal`, `tb_prc_disposal_line`, `tb_prc_supplier_return`, `tb_prc_supplier_return_line` |
 | **MFG** | `rf_mfg_equipment`, `rf_mfg_wip_compatibility`★, `rf_mfg_line_clearance_check`, `tb_mfg_formula`, `tb_mfg_formula_version`★, `tb_mfg_formula_ingredient`★, `tb_mfg_formula_process_step`, `tb_mfg_formula_version_spec`, `tb_mfg_bom_version`★, `tb_mfg_bom_component`, `tb_mfg_production_order`★, `tb_mfg_production_order_material`, `tb_mfg_line_clearance`, `tb_mfg_line_clearance_item`, `tb_mfg_batch`★, **`tb_mfg_batch_consumption`★**, `tb_mfg_batch_relation`★, `tb_mfg_weighing_record`★, `tb_mfg_process_step_record`, `tb_mfg_process_parameter_record`, `tb_mfg_production_output`★, `tb_mfg_wip_merge`, `tb_mfg_wip_merge_source`, `tb_mfg_filling_record`, `tb_mfg_packaging_reconciliation`, `tb_mfg_label_verification`, `tb_mfg_carton`, `tb_mfg_pallet`★, `tb_mfg_stage_reconciliation`★, `tb_mfg_equipment_cleaning_status` |
@@ -215,15 +215,12 @@ Mengikuti 7.15 AGENTS.md. Kolom ini menjadi acuan isi `rf_adm_retention_policy`.
 
 ### 4.1 Fondasi, administrasi, dokumen, label, file, dan ekspor
 
-#### um_group_menu_action ★ (BaseEntity)
+#### um_group_menu ★ (BaseEntity)
 
-Izin aksi sensitif (D5, AGENTS.md 7.12b). Tabel baru di rumpun `um_*`; tidak mengubah `um_user_group` dan flag yang ada.
+Izin aksi sensitif (D5, AGENTS.md 7.12b). Tabel baru di rumpun `um_*`; tidak mengubah `um_user_group` dan flag yang ada. Menambah kolom pada table um_group_menu
 
 | Kolom | Tipe | Catatan |
 |---|---|---|
-| `id` | bigint identity | PK |
-| `group_id` | varchar(20) | FK `um_group_app`, mengikuti `um_group_menu` |
-| `menu_id` | bigint | FK `um_menu`, mengikuti `um_group_menu` |
 | `action_code` | varchar(30) | FK `enum_permission_action` |
 
 UQ `(group_id, menu_id, action_code)`. `IPermissionService` membaca tabel ini **hanya** untuk aksi bertanda sensitif. Grup `00` tidak mem-bypass pemisahan tugas dan tanda tangan (`SEC-006`). Cara perubahan izin masuk maker-checker mengikuti alur `um_group_menu` yang ada dan harus dibaca dulu sebelum desain final (TQ-05).
@@ -233,6 +230,21 @@ UQ `(group_id, menu_id, action_code)`. `IPermissionService` membaca tabel ini **
 `um_group_data_scope` (BaseEntity): `id` PK, `group_id` FK, `scope_type` varchar(20) (`CUSTOMER`, `PLANT`), `scope_code` varchar(50); UQ `(group_id, scope_type, scope_code)`. Dipakai query service untuk membatasi formula dan data customer maklon (`SEC-004`).
 
 `rf_adm_approval_rule` (BaseEntity, parameter maintenance): `approval_rule_code` PK, `doc_type_code` FK, `level_no` int, `min_amount` decimal(18,2) null, `max_amount` decimal(18,2) null, `approver_group_id` varchar(20), `requires_signature` bit. Aturan diisi **lewat menu** oleh pengguna yang diberi hak akses menu itu (maker-checker) ketika angka tersedia. Tanpa aturan berlaku **default satu tingkat** ke grup penyetuju yang ditetapkan per jenis dokumen; dokumen tanpa grup penyetuju tidak dapat diajukan (`ADM-001`).
+
+`um_module` (Master Data Modul) :
+   - `module_id` (PK, nvarchar,50)
+   - `module_code` (nvarchar,10) -> Contoh: 'SLS', 'MFG', 'SET'
+   - `module_name` (nvarchar,50) -> Contoh: 'Sales', 'Manufacturing'
+   - `module_icon` (nvarchar,50)
+   - `module_url` (nvarchar,255) -> Contoh: '/sales/dashboard'
+   - `order` (int) -> Urutan carousel
+   - *baseEntity class*
+
+`um_group_module` (Mapping Hak Akses Modul) :
+   - `group_module_id` (PK, nvarchar,50)
+   - `group_id` (FK ke tabel Roles bawaan RyzCore)
+   - `module_id` (FK ke tabel Modules)
+   - *baseEntity class*
 
 #### tb_adm_document_approval ★ (BaseAuditEntity)
 
@@ -1558,7 +1570,7 @@ Catatan desain kueri:
 | HRIS | Sanksi dan terminasi | `tb_hris_sanction`, `tb_hris_termination*` |
 | FIN | Pengeluaran operasional, kas kecil | `rf_fin_expense_category`, `rf_fin_petty_cash_fund`, `tb_fin_expense_claim*`, `tb_fin_petty_cash_transaction` |
 | DOC | Penomoran, snapshot, PDF, cetak ulang, label, file | `rf_doc_type`, `tb_doc_sequence`, `tb_doc_*`, `tb_doc_file`, `tb_doc_label*` |
-| ADM | Akun, izin, persetujuan independen, audit, retensi | `um_*`, `um_group_menu_action`, `tb_adm_document_approval`, `tb_adm_status_history`, `tb_adm_idempotency_key`, `rf_adm_retention_policy`, `tb_adm_legal_hold` |
+| ADM | Akun, izin, persetujuan independen, audit, retensi | `um_*`, `um_group_menu`, `tb_adm_document_approval`, `tb_adm_status_history`, `tb_adm_idempotency_key`, `rf_adm_retention_policy`, `tb_adm_legal_hold` |
 
 ## 7. Pemanfaatan komponen RyzCore
 
@@ -1570,7 +1582,7 @@ Catatan desain kueri:
 
 | Komponen | Perluasan | Persetujuan |
 |---|---|---|
-| `IPermissionService` / `PermissionRules` | Membaca `um_group_menu_action` untuk aksi sensitif | Menyentuh framework: wajib gerbang bagian 3 AGENTS.md |
+| `IPermissionService` / `PermissionRules` | Membaca `um_group_menu` untuk aksi sensitif | Menyentuh framework: wajib gerbang bagian 3 AGENTS.md |
 | `PermissionAction` | Tambahan nilai (`Post`, `Reverse`, `Adjust`, `Reprint`, `ManualEntry` pada M1) | Sama |
 | Audit | Riwayat atomik kritis di database utama (`tb_adm_status_history`, ledger, keputusan mutu) | Pola baru, bukan perubahan audit bawaan |
 | Hangfire | Pekerjaan baru (render PDF, ekspor, verifikasi proyeksi, retensi, pembersihan idempotency, peringatan kedaluwarsa) | Menambah job |

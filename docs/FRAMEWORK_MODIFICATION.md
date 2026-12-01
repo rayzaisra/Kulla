@@ -46,12 +46,12 @@ Aplikasi akan memiliki 10 modul yang direpresentasikan dalam bentuk icon pada Ca
    - *baseEntity class*
 
 ### 4.2. Modifikasi Tabel Bawaan
-1. **Tabel `um_menu` (atau `MenuMappings` bawaan RyzCore)**
+1. **Tabel `um_menu`**
    - Penambahan kolom `module_id` (nvarchar,50) -> Agar menu sidebar di dalam dashboard modul bisa difilter hanya menampilkan menu yang relevan dengan modul yang sedang dibuka.
    - Penyesuaian `menu_url` agar mengarah ke rute spesifik modul (misal: `/mfg/dashboard`, bukan hanya `/dashboard`).
 
 ## 5. Persyaratan UI/UX (Workspace)
-1. **Layout Terpisah:** Halaman Workspace menggunakan layout khusus (`WorkspaceLayout.razor`) yang **tidak memiliki sidebar/menu navigasi** (berbeda dengan `MainLayout.razor`). Halaman layout ini tentu terauthorisasi, tidak bisa sembarang akses dan secure. Ini juga mengadopsi single sign on nya framework ryzcore, dimana jika halaman ini dibuka pada browser atau tab baru, maka halaman lamanya akan terlogout.
+1. **Layout Terpisah:** Halaman Workspace menggunakan layout khusus (`WorkspaceLayout.razor`) yang **tidak memiliki sidebar/menu navigasi** (berbeda dengan `MainLayout.razor`). Halaman layout ini tentu terauthorisasi, tidak bisa sembarang akses dan secure. Ini juga mengadopsi single sign on nya framework ryzcore, dimana jika user membuka halaman login pada browser atau tab baru, kemudian memasukkan user name dan password yang sudah digunakan sebelumnya, maka halaman workspace yang lama akan terlogout kembali lagi ke halaman login awal, dan workspace akan terbentuk pada browser atau tab yang baru. 
 2. **Header Workspace:**
    - Sisi Kiri: Logo Kulla ERP .
    - Tengah: Teks Selamat Datang (Hero Banner section) yang dinamis memanggil nama user. Hello, @namaUser. Welcome to Your Workspace.

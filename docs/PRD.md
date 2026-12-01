@@ -1,6 +1,6 @@
 # PRD — Kulla ERP Manufacturing
 
-Draft 0.2 · 24 November 2026 · Pemilik produk: Direktur · Rujukan teknis: AGENTS.md v0.3
+Draft 0.2 · 24 November 2026 · Pemilik produk: Direktur · Rujukan teknis: AGENTS.md v1.0
 
 ## 0. Informasi dokumen
 
@@ -10,7 +10,7 @@ Draft 0.2 · 24 November 2026 · Pemilik produk: Direktur · Rujukan teknis: AGE
 | Status | **Draft untuk ditinjau.** Belum disetujui |
 | Baseline kode | RyzCore (.NET 10, Blazor WebAssembly, SQL Server) |
 | Referensi logika | PhoenixERPWebApp (Finance dan HRIS), hanya untuk logika bisnis |
-| Aturan teknis | AGENTS.md v0.3. Aturan bernomor (mis. `STK-004`, `QLT-002`) dirujuk dari dokumen ini |
+| Aturan teknis | AGENTS.md v1.0. Aturan bernomor (mis. `STK-004`, `QLT-002`) dirujuk dari dokumen ini |
 | Dokumen turunan | SRS per modul, model data, matriks izin, katalog formulir (disusun setelah PRD ini disetujui) |
 
 **Cara membaca dokumen ini**
