@@ -1,6 +1,6 @@
 # TASKS — Rencana Kerja Bertahap Kulla ERP Manufacturing
 
-> Status: **DRAFT v0.1** (24 Nov 2026). Dasar: PRD v0.4, `TECH_DESIGN.md` v0.5, `API_CONTRACT.md`, `DOCUMENT_FORMS.md`, AGENTS.md v0.9.
+> Status: **DRAFT v0.2** (1 Desember 2026). Dasar: PRD v0.4, `TECH_DESIGN.md` v0.5, `API_CONTRACT.md`, `DOCUMENT_FORMS.md`, AGENTS.md v0.9, FRAMEWORK_MODIFICATION.md
 > Prinsip: **task kecil, satu PR per task, dikerjakan berurutan.** Task yang mengubah kode framework atau skema melewati gerbang analisis → usulan → persetujuan (AGENTS.md bagian 3) sebelum implementasi.
 
 ## 0. Cara memakai
@@ -64,6 +64,10 @@ Tujuan: mendapatkan **baseline bersih** dari generator versi terbaru, berjalan l
 | P2-03 | **Konvensi struktur modul:** usulan penempatan file per modul (folder `Prc`, `Mfg`, dan seterusnya di Application dan Infrastructure) agar selaras dengan awalan tabel | S | P1-12 | Proposal disetujui; dicatat di AGENTS.md |
 | P2-04 | **CI sederhana:** build dan tes pada setiap push (mis. GitHub Actions) | M | P1-09 | Pipeline hijau di `main` |
 | P2-05 | **README pengembang:** cara menjalankan lokal, perintah penting, struktur repo | S | P1-12 | Pengembang baru dapat menjalankan proyek dari README |
+| P2-06 | Penambahan Skema Database Modul: Buat migration untuk tabel um_module, um_group_module, dan kolom module_id di tabel um_menu. Gerbang bagian 3 | M | P2-03 | Migration diterapkan; data 10 modul (SLS, PRC, MFG, QMS, DLV, FIN, HRIS, DOC, ADM, SET) ter-seed di tabel um_module |
+| P2-07 | Workspace Layout & Carousel UI: Buat WorkspaceLayout.razor (tanpa sidebar) dengan komponen Carousel (https://animejs.com/ ) untuk menampilkan icon & label modul. | M | P2-06 | UI Carousel tampil responsif dengan animasi geser; Header Welcome Text & Profile tampil sesuai mockup |
+| P2-08 | Logika RBAC Workspace & Multi-Tab: Buat endpoint GET /api/auth/my-modules (filter berdasarkan Role). Ubah redirect setelah login (dari /dashboard ke /workspace). Implementasi window.open(url, '_blank') saat modul diklik. | M | P2-07 | User hanya melihat modul sesuai hak aksesnya; Klik modul membuka tab baru dengan sesi yang tetap aktif (menggunakan LocalStorage/Cookie) |
+| P2-09 | Modul Setting Khusus user dengan group_id = 00: Pastikan icon modul SET hanya muncul jika user memiliki group_id = 00. Validasi juga di level API (return 403 jika diakses manual via URL). | S | P2-08 | User biasa tidak bisa melihat atau mengakses URL /setting/dashboard |
 
 ## 5. Milestone M1 — Fondasi
 
@@ -97,7 +101,7 @@ Setiap grup dikerjakan berurutan; **grup A, B, dan C dapat berjalan sebelum mast
 |---|---|---|---|---|---|
 | M1-C01 | **Baca `PermissionService` dan alur `um_group_menu`** (TQ-05, TQ-14); tulis usulan desain final | Doc | S | P1-12 | Usulan disetujui |
 | M1-C02 | **`um_group_menu_action`**, `enum_permission_action`, dan perluasan `RequireMenuAccess` untuk `Post`, `Reverse`, `Adjust`, `Reprint`, `ManualEntry` | Backend | M | M1-C01, M1-B03 | Pengguna dengan flag tambah/ubah saja ditolak pada aksi sensitif |
-| M1-C03 | **Halaman pemetaan aksi per grup** (maker-checker, mengikuti pola grup yang ada) | UI | M | M1-C02 | Admin dapat memberi aksi ke grup |
+| M1-C03 | **Halaman pemetaan aksi per grup dan pemetaan Modul ke Role** (maker-checker, mengikuti pola grup yang ada). Termasuk UI untuk memilih modul mana saja yang bisa diakses oleh grup tersebut di Workspace Carousel. | UI | M | M1-C02 | Admin dapat memberi aksi ke grup dan memapping modul yang tampil di carousel user |
 | M1-C04 | **`um_group_data_scope`** dan penerapan di query service contoh | Backend | S | M1-C02 | Data di luar lingkup tidak terlihat |
 | M1-C05 | **`rf_adm_approval_rule`**, **`tb_adm_document_approval`** dengan `CHECK` pembuat ≠ penyetuju, dan seed default satu tingkat (`ADM-001`, `ADM-004`) | Backend | M | M1-B03 | Tes `SOD_SAME_USER` hijau; dokumen tanpa grup penyetuju tidak dapat diajukan |
 | M1-C06 | **`tb_adm_esignature`** dan **`POST Auth/reauth`** (`ADM-003`) | Backend | M | M1-B07 | `reauthToken` sekali pakai; tanda tangan tersimpan dengan hash |
@@ -147,7 +151,7 @@ Setiap grup dikerjakan berurutan; **grup A, B, dan C dapat berjalan sebelum mast
 | ID | Task | Jenis | Ukuran | Dependensi | Kriteria selesai |
 |---|---|---|---|---|---|
 | M1-G01 | **`rf_adm_retention_policy`** + `tb_adm_legal_hold` + seed kelas K1–K9 (`RET-001` s.d. `RET-003`) | Backend | S | M1-B03 | Job penghapusan menghormati legal hold |
-| M1-G02 | **Menu dan navigasi Kulla** (seeder menu per modul) | UI | M | M1-C03 | Menu tampil sesuai izin |
+| M1-G02 | **Menu dan navigasi Kulla** Seeder menu untuk sidebar di dalam modul (memfilter berdasarkan module_code). Pastikan layout modul menggunakan MainLayout (dengan sidebar), bukan WorkspaceLayout. | UI | M | M1-C03, P2-06 | Menu tampil sesuai izin. Menu sidebar hanya menampilkan fitur modul yang sedang dibuka (misal: di modul PRC hanya tampil menu Purchasing) |
 | M1-G03 | **Komponen input pemindaian** (fokus otomatis untuk pemindai bergaya keyboard) dan `PrcScan.resolve` | UI | M | M1-E07, mockup layar scan | Pemindaian label menampilkan ringkasan atau alasan penolakan |
 | M1-G04 | **Teks Kulla ke katalog bahasa** (Indonesia) untuk layar M1 | UI | S | P2-01 | Tidak ada teks tertanam |
 | M1-G05 | **Tes kontrak** (bentuk, izin, idempotency, keamanan masukan) untuk endpoint M1 | Test | M | M1-F06 | Hijau |
@@ -173,6 +177,7 @@ Setiap grup dikerjakan berurutan; **grup A, B, dan C dapat berjalan sebelum mast
 | **Rencana dan data uji** | Skenario wajib (konkurensi, idempotency, kualifikasi, snapshot) dan data uji | M1-E04 | Disusun saat M1-E dimulai |
 | **Spesifikasi templat impor Excel** | Kolom, aturan validasi, dan contoh berkas master | M1-D07 | Disusun saat M1-D dimulai |
 | **Prosedur opname awal** | Langkah lapangan untuk saldo awal | Go-live | Disusun bersama Gudang menjelang go-live |
+| **FRAMEWORK_MODIFICATION.md** | Spesifikasi alur carousel, tabel database baru (um_module, um_group_module), dan aturan multi-tab. | P2-06 | Buat sekarang (sudah draf di chat sebelumnya) dan commit ke dalam folder docs/ |
 
 Dokumen yang **sudah siap:** PRD, `TECH_DESIGN.md`, `DOCUMENT_FORMS.md`, `API_CONTRACT.md`, AGENTS.md.
 
@@ -180,6 +185,6 @@ Dokumen yang **sudah siap:** PRD, `TECH_DESIGN.md`, `DOCUMENT_FORMS.md`, `API_CO
 
 1. **P0** lalu **P1** (inisialisasi RyzCore) segera.
 2. Selama P1 berjalan, siapkan **design system ringkas**, **SRS M1**, dan **matriks izin**.
-3. **P2** (bahasa Indonesia, tema, struktur, CI) setelah baseline dikunci.
+3. **P2** (bahasa Indonesia, tema, struktur, CI, Skema Database Modul, dan UI Workspace Carousel) setelah baseline dikunci.
 4. **M1** per grup A → B → C → D → E → F → G, dengan gerbang penutupan.
 5. **Mockup layar kunci** disiapkan sebelum UI M2 dimulai (bukan syarat M1).
