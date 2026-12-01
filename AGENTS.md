@@ -327,7 +327,7 @@ Saat ini penyimpanan berupa **folder lokal**. Kode harus siap berpindah ke penyi
 Desain tiga lapis:
 
 1. **Menu terpisah** untuk keputusan penting, memakai pola maker/approver bawaan (mis. `MNT-PARAM-MKR` dan `MNT-PARAM-APR`). QC dan QA memiliki menu persetujuan masing-masing.
-2. **`PermissionAction` baru + tabel izin aksi terpisah** (usulan nama `um_group_menu_action`: grup × menu × **kode aksi sebagai teks**) yang diperiksa `IPermissionService`, tidak bergantung pada tiga flag. Enum di kode menjadi daftar aksi yang valid, sehingga menambah aksi baru **tidak membutuhkan migration**. Ini menyentuh service izin dan migration framework, jadi wajib melalui gerbang bagian 3; `PermissionService` dibaca dahulu sebelum desain final. **Dibangun bertahap:** M1 cukup `Post`, `Reverse`, `Adjust`, `Reprint`, `ManualEntry`; `Verify`, `Release`, `Sign`, dan `ViewConfidential` menyusul saat modulnya ada.
+2. **`PermissionAction`** (tambahkan kolom action_code pada table `um_group_menu`: grup × menu × **kode aksi sebagai teks**) yang diperiksa `IPermissionService`, tidak bergantung pada tiga flag. Enum di kode menjadi daftar aksi yang valid, sehingga menambah aksi baru **tidak membutuhkan migration**. Ini menyentuh service izin dan migration framework, jadi wajib melalui gerbang bagian 3; `PermissionService` dibaca dahulu sebelum desain final. **Dibangun bertahap:** M1 cukup `Post`, `Reverse`, `Adjust`, `Reprint`, `ManualEntry`; `Verify`, `Release`, `Sign`, dan `ViewConfidential` menyusul saat modulnya ada.
 3. **Pemisahan tugas di service** (`SEC-003`) berdasarkan identitas pengguna pada dokumen yang sama.
 
 | Aksi | Arti | Fase |
@@ -586,7 +586,7 @@ Jalur relatif terhadap repositori Phoenix.
 - User biasa tidak melihat icon modul SET di carousel, dan mendapatkan error 403 jika memaksa akses via URL.
 - User hanya melihat modul yang di-assign ke group_id-nya di tabel um_group_module.
 - Klik modul di carousel membuka tab browser baru dan langsung masuk ke dashboard modul tanpa diminta login ulang.
-- Logout di satu tab, menghapus sesi di tab browser lainnya.
+- Logout di satu tab, menghapus sesi di tab browser lainnya dan kembali ke halaman login. Contoh case lainnya yang harus diuji yaitu tentang single sign on : dimana jika user membuka halaman login pada browser atau tab baru, kemudian memasukkan user name dan password yang sudah digunakan sebelumnya, maka halaman workspace yang lama akan terlogout kembali lagi ke halaman login awal, dan workspace akan terbentuk pada browser atau tab yang baru. 
 
 ### 11.2 Definition of Done
 
