@@ -1,0 +1,11 @@
+
+# Local tools and configuration
+.archify/
+.commandcode/
+.refs/
+
+# Git repository
+.git/
+
+# Node.js dependencies
+node_modules/
