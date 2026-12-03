@@ -482,11 +482,14 @@ Aturan berikut berasal dari keputusan 24 November 2026 dan berlaku bersama atura
 
 ### 7.21 Workspace, Carousel, dan Multi-Tab
 - WSP-001 Halaman Workspace menampilkan modul berbentuk Carousel (icon dan label) dengan animasi transisi yang halus.
-- WSP-002 Modul yang ditampilkan hanya modul yang terdaftar di um_group_module untuk group id user tersebut.
+- WSP-002 Modul yang ditampilkan hanya modul yang terdaftar di um_group_module untuk group id user tersebut. Bila user tidak memiliki satu modul pun, Workspace menampilkan **empty state** «Belum ada modul yang ditugaskan», bukan carousel kosong.
 - WSP-003 Modul SET (Setting) dilarang dimasukkan ke dalam mapping um_group_module. Akses ke modul SET hanya diizinkan jika user memiliki group_id = 00 di database.
-- WSP-004 Keamanan API (Direct URL): Meskipun icon disembunyikan di UI, jika user mengetik URL modul secara manual (misal: /finance/dashboard) dan ia tidak punya hak akses, API wajib mengembalikan 403 Forbidden. Frontend harus mengarahkan user kembali ke /workspace.
-- WSP-005 State Sesi: Saat login, token disimpan agar bisa dibaca lintas tab. Saat user menekan "Log Out" di tab mana pun, semua tab harus mendeteksi logout tersebut (misalnya melalui event storage pada LocalStorage) dan menghapus sesi.
-- WSP-006 Filter Sidebar: Sidebar di dalam modul hanya boleh menampilkan menu yang memiliki module_id yang sesuai dengan modul yang sedang aktif.
+- WSP-004 Keamanan API (Direct URL): Meskipun icon disembunyikan di UI, jika user mengetik URL modul secara manual (misal: /finance/dashboard) dan ia tidak punya hak akses, API wajib mengembalikan 403 Forbidden dengan kode kesalahan stabil (`MODULE_ACCESS_DENIED`, `MODULE_ACCESS_REVOKED`, `MODULE_NOT_FOUND`). Frontend menampilkan dialog «Akses ditolak» lalu mengarahkan user kembali ke /workspace; dilarang halaman putih atau galat mentah.
+- WSP-005 State Sesi: Saat login, token disimpan agar bisa dibaca lintas tab. Saat user menekan "Log Out" di tab mana pun, semua tab harus mendeteksi logout tersebut (misalnya melalui event storage pada LocalStorage) dan menghapus sesi. Log Out wajib lewat **dialog konfirmasi** yang menyatakan sesi berakhir di semua tab.
+- WSP-006 Filter Sidebar: Sidebar di dalam modul hanya boleh menampilkan menu yang memiliki module_id yang sesuai dengan modul yang sedang aktif, dengan indikator modul aktif pada header sidebar.
+- WSP-007 Kartu modul adalah **tautan** (`<a href="/{moduleCode}/dashboard" target="_blank" rel="noopener">`) yang dapat difokuskan dan diakses papan ketik, bukan `div onclick` dan bukan `NavigationManager`. Selama daftar modul memuat, tampilkan skeleton dengan `aria-live="polite"`.
+- WSP-008 Status mutu memakai **lima lencana berbeda** (Karantina, Lolos, Ditahan, Ditolak, Rilis); **Hold dan Ditolak wajib berbeda warna dan ikon**; warna harus sama dengan stiker status fisik (`LBL-005`).
+- WSP-009 Seluruh token visual, komponen Workspace, dan aturan aksesibilitas mengikuti `DESIGN_SYSTEM.md`: palet tunggal `kulla` dengan dua mode lewat `data-theme-mode`, tanpa palet per halaman.
 
 
 
