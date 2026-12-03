@@ -28,13 +28,31 @@ Response Envelope (Mengikuti API_CONTRACT.md):
 (Catatan: Endpoint ini otomatis memfilter data berdasarkan user_id yang ada di JWT. Khusus Super Admin (group_id=00), backend menyuntikkan data modul SET secara hardcode/eksklusif).
 
 ## (b) Mekanisme 403 Per-Modul (Direct URL Access)
+
 Jika user mengakses /{moduleCode}/dashboard secara manual via URL tanpa hak akses, API harus me-return 403 Forbidden.
 
 Pendekatan Teknis:
+
 Kita akan membuat atribut otorisasi baru di level framework (menyentuh gerbang bagian 3):
+
+```csharp
 [RequireModuleAccess("MFG")]
-Atribut ini akan menempel di controller atau base-controller modul. Atribut ini akan memanggil IModuleAccessService (mirip PermissionService) untuk mengecek apakah user memiliki module_id tersebut di um_group_module. Jika tidak, middleware akan mengembalikan 403.
-Fallback: Jika tidak ingin menyentuh core framework, kita bisa mengeceknya di BaseController masing-masing modul lewat Action Filter.
+```
+
+Atribut ini menempel di controller atau base-controller modul. Atribut memanggil `IModuleAccessService` (mirip `PermissionService`) untuk mengecek apakah user memiliki `module_id` tersebut di `um_group_module`. Jika tidak, middleware mengembalikan 403.
+
+Fallback: jika tidak ingin menyentuh core framework, pengecekan dilakukan di `BaseController` masing-masing modul lewat Action Filter.
+
+**Kode kesalahan (wajib, `I18N-003`):** respons 403 membawa `code` stabil di amplop `ApiError`:
+
+| Kode | Kapan |
+|---|---|
+| `MODULE_ACCESS_DENIED` | User tidak memiliki baris di `um_group_module` untuk modul itu |
+| `MODULE_ACCESS_REVOKED` | Akses dicabut setelah sesi/tab dibuat (dipakai interceptor §e) |
+| `MODULE_NOT_FOUND` | `module_code` di URL tidak terdaftar di `um_module` |
+| `MODULE_ACCESS_DENIED` (SET) | Modul SET diakses user tanpa `group_id = 00` (`WSP-003`) — pesan dibedakan dari kasus biasa |
+
+**Perilaku UI (lihat `DESIGN_SYSTEM.md` §5.2):** setiap kode di atas memunculkan `MudDialog` berjudul «Akses ditolak» dengan pesan sesuai kode dan satu tombol «Kembali ke Workspace». Dilarang menampilkan halaman putih atau galat mentah.
 
 ## (c) Mekanisme Sinkronisasi Logout Antar Tab
 Karena JWT disimpan di LocalStorage (bukan SessionStorage), logout di satu tab harus menghapus sesi di semua tab yang terbuka.

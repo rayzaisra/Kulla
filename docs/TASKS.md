@@ -172,12 +172,15 @@ Setiap grup dikerjakan berurutan; **grup A, B, dan C dapat berjalan sebelum mast
 | Dokumen | Untuk apa | Dibutuhkan sebelum | Rekomendasi |
 |---|---|---|---|
 | **Design system Kulla** | Satu gaya visual: pilihan gaya dan palet RyzCore (`default`/`neo`; palet bawaan `default`, `fintech`, `monochrome`, `creative`, `wellness`) atau token Kulla sendiri (Forest, Oat, Tomato), tipografi, ukuran sentuh untuk tablet lantai produksi, badge status mutu, komponen input pemindaian | P2-02, M1-G02 | **Buat sekarang, ringkas** (satu halaman). Pilih satu palet; jangan mengembangkan sistem komponen baru di atas MudBlazor |
-| **Mockup layar kunci** (6–8) | Menyamakan pemahaman tampilan dan alur sebelum UI yang kompleks | M1-G03 (scan), tugas UI M2 | Buat lebih dulu: (1) pemindaian dan penimbangan di tablet, (2) detail drum WIP dan saldo, (3) keputusan QC dan Rilis QA dengan tanda tangan, (4) DO dan pengaitan SO, (5) tugas persetujuan, (6) hasil telusur. Layar master dan daftar cukup memakai pola RyzCore, tanpa mockup |
-| **SRS M1** dan **matriks izin dan menu** | Daftar menu, grup, dan izin per endpoint M1 | M1-C, M1-D | Disusun sambil P1 berjalan |
+| **Mockup layar kunci** (6–8) | Menyamakan pemahaman tampilan dan alur sebelum UI yang kompleks | M1-G03 (scan), tugas UI M2 | Sebagian sudah ada: `Mockup Home Login.png`, `Mockup Modul Carousel.png`, `Mockup Dashboard.png` dan eksplorasi palet (`Forest-*.dc.html`). **Kurang** 4: (1) pemindaian dan penimbangan di tablet, (2) detail drum WIP dan saldo, (3) keputusan QC dan Rilis QA dengan tanda tangan, (4) DO dan pengaitan SO. Layar master dan daftar cukup memakai pola RyzCore, tanpa mockup |
+| **SRS M1** dan **matriks izin dan menu** | Daftar menu, grup, dan izin per endpoint M1 | M1-C, M1-D | SRS M1 disusun sambil P1 berjalan. **Matriks izin: `PERMISSION_MATRIX.md` (draft v0.1)** — menunggu jawaban §9 sebelum di-seed |
 | **Rencana dan data uji** | Skenario wajib (konkurensi, idempotency, kualifikasi, snapshot) dan data uji | M1-E04 | Disusun saat M1-E dimulai |
 | **Spesifikasi templat impor Excel** | Kolom, aturan validasi, dan contoh berkas master | M1-D07 | Disusun saat M1-D dimulai |
 | **Prosedur opname awal** | Langkah lapangan untuk saldo awal | Go-live | Disusun bersama Gudang menjelang go-live |
-| **FRAMEWORK_MODIFICATION.md** | Spesifikasi alur carousel, tabel database baru (um_module, um_group_module), dan aturan multi-tab. | P2-06 | Buat sekarang (sudah draf di chat sebelumnya) dan commit ke dalam folder docs/ |
+| ~~FRAMEWORK_MODIFICATION.md~~ | ✅ **Selesai** — sudah ada di `docs/` | — | — |
+| **DESIGN_SYSTEM.md** | Token warna/tipografi, neo brutalism, komponen Workspace, status mutu | P2-02, P2-07, P2-08 | ✅ **Draft v0.4 ada** — `DESIGN_SYSTEM.md`. Menunggu persetujuan sebelum P2-02 |
+| **BASELINE.md** | Hasil verifikasi RyzCore 0.1.4 (nama tabel menu, token storage, signature `PermissionService`) | P2-06, M1-C01 | ✅ **Kerangka ada** — masih `TBD`, diisi saat P1-02 |
+| **WORKSPACE_SPEC.md** | Kontrak `my-modules`, atribut 403, sinkronisasi logout, refresh token, kode kesalahan modul | P2-08, P2-09 | ✅ **Ada** — kode kesalahan ditambahkan |
 
 Dokumen yang **sudah siap:** PRD, `TECH_DESIGN.md`, `DOCUMENT_FORMS.md`, `API_CONTRACT.md`, AGENTS.md.
 

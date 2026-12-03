@@ -62,8 +62,15 @@ Aplikasi akan memiliki 10 modul yang direpresentasikan dalam bentuk icon pada Ca
    - Navigasi panah kiri/kanan untuk menggeser modul.
    - Animasi transisi yang halus (fade/slide).
    - **Logic:** Hanya me-render modul yang diizinkan untuk Role user tersebut.
+   - **Kartu Modul:** setiap item adalah tautan (`<a href="/{moduleCode}/dashboard" target="_blank" rel="noopener">`) berbentuk kartu persegi dengan ikon Material 48 px dan label, mengikuti `DESIGN_SYSTEM.md` §5.2. Dilarang memakai `div onclick` atau `NavigationManager`.
+   - **Skeleton:** selama `GET /api/auth/my-modules` memuat, tampilkan siluet kartu dengan `aria-live="polite"`.
+   - **Empty state:** bila user tidak memiliki satu modul pun, tampilkan pesan «Belum ada modul yang ditugaskan» dan tombol «Keluar» — bukan carousel kosong.
 4. **Interaksi Klik:**
-   - Saat modul diklik, browser **wajib** membuka tab baru (`target="_blank"`) yang mengarah ke URL modul tersebut.
+   - Saat modul diklik, browser **wajib** membuka tab baru (`target="_blank"` dengan `rel="noopener"`) yang mengarah ke URL modul tersebut.
+   - Bila tab baru ditolak oleh pemblokir popup, tampilkan notifikasi dengan tautan manual ke modul (tidak boleh gagal diam).
+5. **Profil, Logout, dan Banner Akses:**
+   - **Dropdown profil:** avatar kanan membuka dropdown berisi nama, grup, dan **Log Out**. Log Out membuka **dialog konfirmasi** («Sesi ini akan diakhiri di semua tab») lalu menghapus token dan memicu event lintas tab (`WSP-005`).
+   - **Banner 403 / akses dicabut:** `MudDialog` berisi judul «Akses ditolak», alasan sesuai kasus (tidak punya akses / akses dicabut / modul tidak ditemukan), dan satu tombol «Kembali ke Workspace» (`WSP-004`, `WORKSPACE_SPEC.md` §b dan §e).
 
 ## 6. Kebutuhan Teknis & Logika Sistem
 1. **State Management & Sesi (Blazor WASM):**

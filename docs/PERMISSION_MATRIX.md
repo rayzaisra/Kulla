@@ -93,7 +93,11 @@ Master `rf_*` sederhana **tidak mendapat menu** (dikelola lewat Parameter Mainte
 | `DOC-LABEL-LST` | DOC | Cetak label QR 3 ukuran (M1-F07) | `GUD-STAFF` (V/AE), `MFG-STAFF` (V/AE), `DLV-STAFF` (V) | `Reprint` → `GUD-STAFF`, `MFG-STAFF` |
 | `DOC-STATUS-LBL-LST` | DOC | Cetak stiker status mutu berwarna (`LBL-005`) | `QC-STAFF`, `QC-SUP`, `QA-MGR` (V/AE) | `Reprint` → `QC-STAFF` |
 | `MNT-MENU-KULLA-LST` | ADM | Seeder/menu maintenance modul Kulla (M1-G02) | `IT-ADMIN` (V/AE/D) | — |
+| `MST-IMPORT-LST` | PRC | Impor Excel master generik: item, pemasok, customer, lokasi (M1-D07, `MIG-001`) | `PRC-STAFF`, `SLS-STAFF`, `IT-ADMIN` (V/AE); `MGMT` (V) | — |
+| `PRC-SCAN-RES` | PRC | Cek label / `PrcScan.resolve` di tablet lantai produksi (M1-G03, `LBL-003`) | `GUD-STAFF`, `GUD-SUP`, `MFG-STAFF`, `QC-STAFF` (V/AE); `DLV-STAFF` (V) | `ManualEntry` → `GUD-STAFF`, `MFG-STAFF` (tercatat & beralasan, `LBL-004`) |
+| `ADM-APPR-INBOX` | ADM | Tugas persetujuan saya — kotak masuk lintas jenis dokumen (M1-C05) | Grup yang di-assign penyetuju di `rf_adm_approval_rule` (V); pengaju (V, hanya melihat status) | — |
 
+> `ADM-APPR-INBOX` hanya **membaca** baris `tb_adm_document_approval` yang ditujukan ke grup pengguna. Kewenangan menyetujui tetap ditentukan `rf_adm_approval_rule` (§6) dan tidak dapat dilimpahkan lewat menu ini.
 > `Reverse`, `Verify`, `ViewConfidential`, `Release`, `Sign` **belum di-grant di M1** — grant-nya dibuat saat menu modulnya ada (M2–M6), sesuai desain bertahap 7.12b.
 
 ---
@@ -118,8 +122,8 @@ Grup `00` **tidak** otomatis punya grant aksi sensitif dari matriks ini; super-a
 |---|---|---|
 | SO | `SLS-MGR` | |
 | PR, PO | `PRC-MGR` | |
-| SPK | `MFG-SUP` | ⚠️ `ADM-004` menulis "Manajer <departemen>", PRD memakai Supervisor Produksi — **perlu keputusan** (lihat §9) |
-| Penyesuaian stok | `GUD-SUP` | Idem ⚠️ |
+| SPK | `MFG-SUP` | Supervisor Produksi (R11, diputuskan) |
+| Penyesuaian stok | `GUD-SUP` | Supervisor Gudang (R11, diputuskan) |
 | Rilis QA | `QA-MGR` | + `Sign` (M3) |
 | Invoice, pembayaran | `FIN-MGR` | |
 
@@ -156,12 +160,12 @@ Ditegakkan di **query service**, bukan UI (`SEC-004`).
 
 ## 9. Pertanyaan terbuka (perlu keputusan sebelum seed)
 
-1. **Penyetuju SPK & penyesuaian stok:** `ADM-004` menyebut grup "Manajer <departemen>" tetapi PRD memakai Supervisor (SPK → Supervisor Produksi; penyesuaian → Supervisor Gudang). Gunakan Supervisor (usulan tabel §6) atau konsisten "Manajer"? Keputusannya adalah gunakan Kata "Supervisor". Pada ADM-004 memang dituliskan "Manajer", tapi secara definisi ini sederajat. Jadi Gunakan istilah kata "Supervisor" sesuai dengan PRD
-3. **Klaim grup di JWT:** bagaimana `group_id = 00` dideteksi — klaim JWT, lookup DB, atau keduanya? Menunggu `BASELINE.md` §4.  Keputusannya adalah Tunggu hasil dari BASELINE.md
-4. **Auditor internal:** dibutuhkan sejak M1 atau boleh dibuat saat audit pertama?  Keputusannya adalah seed sejak M1
-5. **Modul DOC untuk semua grup operasional:** terlalu luas?   Keputusannya adalah semua grup operasional dapat mengakses DOC, tapi hanya DOC yang terkait dengan departemennya dan hak aksesnya, jadi grup xxx tidak bisa mengakses doc milik group yyy
-6. **SoD lintas grup:** user dengan dua grup (mis. `GUD-STAFF` + `GUD-SUP`) berpotensi mem-bypass SoD.  Keputusannya adalah **satu user hanya boleh punya satu grup operasional**
-7. **Dashboard modul** (`/{moduleCode}/dashboard`): tidak memerlukan baris `um_menu`, cukup `[RequireModuleAccess]`? Keputusannya adalah harus konsisten dengan `WORKSPACE_SPEC.md` §b.
+1. ~~**Penyetuju SPK & penyesuaian stok**~~ ✅ **DIPUTUSKAN:** gunakan istilah **Supervisor** (`MFG-SUP`, `GUD-SUP`). `ADM-004` di AGENTS.md menulis "Manajer" dan perlu dikoreksi lewat PR tersendiri (R11).
+2. **Klaim grup di JWT:** bagaimana `group_id = 00` dideteksi — klaim JWT, lookup DB, atau keduanya? **Ditunda**: menunggu hasil verifikasi `BASELINE.md` §4 (P1-02).
+3. ~~**Auditor internal**~~ ✅ **DIPUTUSKAN:** seed sejak M1 (read-only).
+5. ~~**Modul DOC untuk semua grup operasional**~~ ✅ **DIPUTUSKAN:** semua grup operasional dapat membuka DOC, tetapi **hanya dokumen milik departemennya** yang terlihat. Grup X tidak dapat mengakses dokumen milik grup Y (`SEC-004`, lingkup data).
+6. ~~**SoD lintas grup**~~ ✅ **DIPUTUSKAN (R12):** satu user **hanya satu `group_id`**. Constraint `UQ(user_id)` pada `um_user_group` untuk grup operasional; dua grup tidak diizinkan.
+7. ~~**Dashboard modul**~~ ✅ **DIPUTUSKAN:** dashboard modul tidak memerlukan baris `um_menu`; cukup `[RequireModuleAccess]`, konsisten dengan `WORKSPACE_SPEC.md` §b.
 
 ---
 
