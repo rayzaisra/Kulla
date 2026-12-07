@@ -66,6 +66,7 @@ builder.Services.AddScoped<IUmUserGroupRepository, UmUserGroupRepository>();
 builder.Services.AddScoped<IUmUserAppFlagRepository, UmUserAppFlagRepository>();
 builder.Services.AddScoped<IRefreshTokenRepository, RefreshTokenRepository>();
 builder.Services.AddScoped<IAuthService, AuthService>();
+builder.Services.AddScoped<Kulla.Application.Interfaces.Queries.IModuleQueryService, Kulla.Infrastructure.Queries.ModuleQueryService>();
 builder.Services.AddScoped<IMenuService, MenuService>();
 builder.Services.AddScoped<IMenuManagementService, MenuManagementService>();
 builder.Services.AddScoped<IUserManagementService, UserManagementService>();

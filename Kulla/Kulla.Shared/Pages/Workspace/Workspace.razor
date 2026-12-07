@@ -2,6 +2,8 @@
 @attribute [Authorize]
 @layout WorkspaceLayout
 @inject LanguageService L
+@inject AuthService Auth
+@using Kulla.Shared.Components.Workspace
 
 <div class="kulla-ws-carousel" role="region" aria-label="@L["Workspace"]">
     @if (_loading)
@@ -50,20 +52,26 @@
     private int _pageIndex;
 
     private sealed record ModuleItem(string Code, string Name, string Icon, string Url);
+    private List<ModuleItem> _modules = new();
 
-    // P2-07: placeholder visual. P2-08 mengganti dengan GET /api/auth/my-modules.
-    private static readonly ModuleItem[] _modules =
-    [
-        new("SLS", "Sales", "Storefront", "/sls/dashboard"),
-        new("PRC", "Procurement", "LocalShipping", "/prc/dashboard"),
-        new("MFG", "Manufacturing", "Factory", "/mfg/dashboard"),
-        new("QMS", "Quality", "Verified", "/qms/dashboard"),
-        new("DLV", "Delivery", "LocalPostOffice", "/dlv/dashboard"),
-        new("FIN", "Finance", "Payments", "/fin/dashboard"),
-        new("HRIS", "Human Resource", "Badge", "/hris/dashboard"),
-        new("DOC", "Document", "Description", "/doc/dashboard"),
-        new("ADM", "Administration", "AdminPanelSettings", "/adm/dashboard"),
-    ];
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            var modules = await Auth.GetMyModulesAsync();
+            if (modules is not null)
+            {
+                _modules = modules
+                    .Select(m => new ModuleItem(m.ModuleCode, m.ModuleName, m.ModuleIcon ?? "Extension", m.ModuleUrl ?? "/"))
+                    .OrderBy(m => m.Order)
+                    .ToList();
+            }
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
 
     private async Task GoToAsync(int index)
     {

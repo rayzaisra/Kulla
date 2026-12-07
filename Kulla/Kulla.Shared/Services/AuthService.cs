@@ -42,6 +42,21 @@ public class AuthService
     }
 
     public async Task<UserResponseDto?> GetCurrentUserAsync()
+    public async Task<List<WorkspaceModuleDto>?> GetMyModulesAsync()
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Get, "api/auth/my-modules");
+        await AttachTokenAsync(request);
+
+        var response = await _httpClient.SendAsync(request);
+        if (!response.IsSuccessStatusCode)
+        {
+            return null;
+        }
+
+        return await response.Content.ReadFromJsonAsync<List<WorkspaceModuleDto>>();
+    }
+
+    public async Task<UserResponseDto?> GetCurrentUserAsync()
     {
         using var request = new HttpRequestMessage(HttpMethod.Get, "api/auth/me");
         await AttachTokenAsync(request);

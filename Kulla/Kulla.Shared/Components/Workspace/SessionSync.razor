@@ -1,0 +1,44 @@
+@inject IJSRuntime JS
+@inject NavigationManager Navigation
+@implements IDisposable
+
+@code {
+    private DotNetObjectReference<SessionSync>? _self;
+    private bool _initialized;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender || _initialized)
+        {
+            return;
+        }
+
+        _initialized = true;
+        _self = DotNetObjectReference.Create(this);
+        await JS.InvokeVoidAsync("eval", """
+            if(!window.__kullaSyncInit){
+                window.__kullaSyncInit = true;
+                window.addEventListener('storage', function(e){
+                    if((e.key === 'pc_access_token' || e.key === 'pc_refresh_token') && !e.newValue && window.__kullaSyncRef){
+                        window.__kullaSyncRef.invokeMethodAsync('OnSessionCleared');
+                    }
+                });
+            }
+            window.__kullaSyncRef = null;
+            """);
+        await JS.InvokeVoidAsync("eval", "window.__kullaRegisterSync = function(ref){ window.__kullaSyncRef = ref; };");
+        await JS.InvokeVoidAsync("window.__kullaRegisterSync", _self);
+    }
+
+    // WSP-005: logout di satu tab menghapus sesi di semua tab lain.
+    [JSInvokable]
+    public void OnSessionCleared()
+    {
+        Navigation.NavigateTo("/login", true);
+    }
+
+    public void Dispose()
+    {
+        _self?.Dispose();
+    }
+}

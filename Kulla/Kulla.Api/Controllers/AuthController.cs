@@ -11,7 +11,8 @@ using Kulla.Api.Helpers;
 using Kulla.Application.DTOs.Auth;
 using Kulla.Application.Exceptions;
 using Kulla.Application.Interfaces;
-using Kulla.Infrastructure.Services;
+using Kulla.Application.Interfaces;
+using Kulla.Application.Interfaces.Queries;
 
 namespace Kulla.Api.Controllers;
 
@@ -26,14 +27,16 @@ public class AuthController : ControllerBase
     private readonly IConfiguration _configuration;
     private readonly IWebHostEnvironment _environment;
     private readonly IErrorLogService _errorLog;
-
+    private readonly IErrorLogService _errorLog;
+    private readonly IModuleQueryService _moduleQuery;
     public AuthController(
         IAuthService authService,
         IPasswordResetService passwordResetService,
         IBackgroundJobClient backgroundJobs,
         IConfiguration configuration,
         IWebHostEnvironment environment,
-        IErrorLogService errorLog)
+        IErrorLogService errorLog,
+        IModuleQueryService moduleQueryService)
     {
         _authService = authService;
         _passwordResetService = passwordResetService;
@@ -41,6 +44,15 @@ public class AuthController : ControllerBase
         _configuration = configuration;
         _environment = environment;
         _errorLog = errorLog;
+        _moduleQuery = moduleQueryService;
+    }
+
+    [HttpGet("my-modules")]
+    public async Task<IActionResult> GetMyModules(CancellationToken cancellationToken)
+    {
+        var userId = User.Identity?.Name ?? string.Empty;
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? string.Empty;
+        return Ok(modules);
     }
 
     [HttpPost("login")]

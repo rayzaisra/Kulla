@@ -42,7 +42,7 @@ public class TokenStorage : ITokenStorage
 
     private async Task<string?> GetTokenAsync(string key)
     {
-        var storage = await IsRememberedAsync() ? "localStorage" : "sessionStorage";
+        const string storage = "localStorage"; // WSP-005: selalu localStorage agar tab baru mengenali sesi
         var token = await _jsRuntime.InvokeAsync<string?>(storage + ".getItem", key);
         if (!string.IsNullOrEmpty(token))
         {
@@ -55,7 +55,7 @@ public class TokenStorage : ITokenStorage
 
     private async Task SetTokenAsync(string key, string token)
     {
-        var storage = await IsRememberedAsync() ? "localStorage" : "sessionStorage";
+        const string storage = "localStorage"; // WSP-005: selalu localStorage agar tab baru mengenali sesi
         await _jsRuntime.InvokeVoidAsync("localStorage.removeItem", key);
         await _jsRuntime.InvokeVoidAsync("sessionStorage.removeItem", key);
         await _jsRuntime.InvokeVoidAsync(storage + ".setItem", key, token);
