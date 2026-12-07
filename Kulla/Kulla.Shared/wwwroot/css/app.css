@@ -3398,3 +3398,46 @@ html.ryz-route-transition .ryz-route-overlay {
         animation: none;
     }
 }
+
+/* ==== Kulla palette (P2-02, DESIGN_SYSTEM v0.4) ==== */
+html[data-palette="kulla"] {
+    --app-bg: #EFE6D5;
+    --app-surface: #FAF6EE;
+    --app-secondary: #1F4D3A;
+    --app-soft: #D9CDB6;
+    --app-accent: #1F4D3A;
+    --app-accent-ink: #ffffff;
+    --app-text-strong: #1F2328;
+    --app-text: #3A3F46;
+    --app-muted: #5A5E65;
+    --app-danger: #A8261C;
+    --app-warning: #7A5A06;
+    --app-mobile-accent: #D13F25;
+    --neo-ink: #1F2328;
+    --kulla-success: #1B5E3A;
+    --kulla-info: #2B63A8;
+    --kulla-forest-mid: #2F6B52;
+    --kulla-brick: #D13F25;
+    --kulla-font-body: "Plus Jakarta Sans", system-ui, Arial, sans-serif;
+    --kulla-font-mono: "JetBrains Mono", Consolas, monospace;
+}
+html[data-palette="kulla"][data-theme-mode="dark"] {
+    --app-bg: #0E1420;
+    --app-surface: #161E2D;
+    --app-secondary: #B8AFA0;
+    --app-soft: #263044;
+    --app-accent: #C6F432;
+    --app-accent-ink: #0E1420;
+    --app-text-strong: #F1EDE4;
+    --app-text: #E9E4DA;
+    --app-muted: #B8AFA0;
+    --app-danger: #FF9A8C;
+    --app-warning: #F2C25B;
+    --app-mobile-accent: #C6F432;
+    --neo-ink: #F1EDE4;
+    --kulla-success: #6FD6A0;
+    --kulla-info: #7FB2F0;
+    --kulla-forest-mid: #3A7A5E;
+    --kulla-brick: #C6F432;
+}
+body { font-family: var(--kulla-font-body, inherit); }

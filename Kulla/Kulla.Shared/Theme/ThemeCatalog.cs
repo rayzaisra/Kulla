@@ -166,6 +166,38 @@ public static class ThemeCatalog
             LightNeoInk = "#2f3a33",
             DarkNeoInk = "#e8e4da",
         },
+        new()
+        {
+            Id = "kulla",
+            Label = "Kulla Forest",
+            LightBackground = "#EFE6D5",
+            LightSurface = "#FAF6EE",
+            LightSecondary = "#1F4D3A",
+            LightSoft = "#D9CDB6",
+            LightAccent = "#1F4D3A",
+            LightAccentInk = "#FFFFFF",
+            LightTextStrong = "#1F2328",
+            LightText = "#3A3F46",
+            LightMuted = "#5A5E65",
+            LightLoginOverlay = "#EFE6D5",
+            LightLoginPanel = "#FAF6EE",
+            LightLoginForm = "#FAF6EE",
+            LightMudSecondary = "#D13F25",
+            DarkBackground = "#0E1420",
+            DarkSurface = "#161E2D",
+            DarkAppbarBackground = "#121A28",
+            DarkDrawerBackground = "#121A28",
+            DarkSecondary = "#B8AFA0",
+            DarkSoft = "#263044",
+            DarkAccent = "#C6F432",
+            DarkAccentInk = "#0E1420",
+            DarkTextStrong = "#F1EDE4",
+            DarkText = "#E9E4DA",
+            DarkMuted = "#B8AFA0",
+            DarkMudSecondary = "#B8AFA0",
+            LightNeoInk = "#1F2328",
+            DarkNeoInk = "#F1EDE4",
+        },
     ];
 
     public static IReadOnlyList<ThemePalette> Palettes => PaletteList;
@@ -190,6 +222,7 @@ public static class ThemeCatalog
             "monochrome" or "black-white" or "blackwhite" or "bw" => "monochrome",
             "creative" or "colorful" => "creative",
             "wellness" => "wellness",
+            "kulla" => "kulla",
             _ => "default",
         };
     }
