@@ -18,13 +18,13 @@ public class ModuleQueryService : IModuleQueryService
     {
         var groupIds = await _context.um_user_group
             .Where(ug => ug.user_id == userId && ug.isActive && !ug.isDeleted)
-            .Select(ug => ug.group_id)
+            .Where(ug => ug.user_id == userId && ug.isActive == true && ug.isDeleted != true)
             .ToListAsync(cancellationToken);
 
         var modules = await (from gm in _context.um_group_module
                              join m in _context.um_module on gm.module_id equals m.module_id
                              where groupIds.Contains(gm.group_id)
-                                   && m.isActive && !m.isDeleted
+                                  && m.isActive == true && m.isDeleted != true
                              orderby m.order
                              select new WorkspaceModuleDto
                              {

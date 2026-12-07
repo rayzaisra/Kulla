@@ -41,7 +41,6 @@ public class AuthService
         return await response.Content.ReadFromJsonAsync<LoginResponseDto>();
     }
 
-    public async Task<UserResponseDto?> GetCurrentUserAsync()
     public async Task<List<WorkspaceModuleDto>?> GetMyModulesAsync()
     {
         using var request = new HttpRequestMessage(HttpMethod.Get, "api/auth/my-modules");
