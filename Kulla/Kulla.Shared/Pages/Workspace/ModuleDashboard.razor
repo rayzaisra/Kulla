@@ -31,7 +31,7 @@ else
 
     protected override async Task OnInitializedAsync()
     {
-        var hasAccess = await Auth.HasModuleAccessAsync(ModuleCode);
+        var hasAccess = await Auth.HasModuleAccessAsync(ModuleCode.ToUpperInvariant());
         if (!hasAccess)
         {
             _denied = true;

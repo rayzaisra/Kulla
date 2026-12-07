@@ -24,6 +24,15 @@
             <span class="kulla-ws-sr-only">@L["LoadingModules"]</span>
         </div>
     }
+    else if (_loadError is not null)
+    {
+        <div class="kulla-ws-empty">
+            <div class="kulla-ws-empty-brick"></div>
+            <h2>@L["AccessDenied"]</h2>
+            <p>@_loadError</p>
+            <MudButton Variant="Variant.Outlined" OnClick="ReloadAsync">@L["LoadingModules"]</MudButton>
+        </div>
+    }
     else if (_modules.Count == 0)
     {
         <div class="kulla-ws-empty">
@@ -61,6 +70,7 @@
 
     private sealed record ModuleItem(string Code, string Name, string Icon, string Url, int Order);
     private List<ModuleItem> _modules = new();
+    private string? _loadError;
 
     protected override async Task OnInitializedAsync()
     {
@@ -75,11 +85,17 @@
                     .ToList();
             }
         }
+        catch (Exception ex)
+        {
+            _loadError = ex.Message;
+        }
         finally
         {
             _loading = false;
         }
     }
+
+    private Task ReloadAsync() => OnInitializedAsync();
 
     private Task PrevAsync() => GoToAsync(_pageIndex - 1);
     private Task NextAsync() => GoToAsync(_pageIndex + 1);

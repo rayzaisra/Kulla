@@ -14,21 +14,33 @@
         }
 
         _initialized = true;
-        _self = DotNetObjectReference.Create(this);
-        await JS.InvokeVoidAsync("eval", """
-            if(!window.__kullaSyncInit){
-                window.__kullaSyncInit = true;
-                window.addEventListener('storage', function(e){
-                    if((e.key === 'pc_access_token' || e.key === 'pc_refresh_token') && !e.newValue && window.__kullaSyncRef){
-                        window.__kullaSyncRef.invokeMethodAsync('OnSessionCleared');
-                    }
-                });
+
+        // Jangan pernah biarkan exception JS/Dispose menjatuhkan render (multi-tab + navigasi cepat).
+        try
+        {
+            _self = DotNetObjectReference.Create(this);
+            await JS.InvokeVoidAsync("eval", """
+                if(!window.__kullaSyncInit){
+                    window.__kullaSyncInit = true;
+                    window.addEventListener('storage', function(e){
+                        if((e.key === 'pc_access_token' || e.key === 'pc_refresh_token') && !e.newValue && window.__kullaSyncRef){
+                            window.__kullaSyncRef.invokeMethodAsync('OnSessionCleared');
+                        }
+                    });
+                }
+                """);
+            await JS.InvokeVoidAsync("eval", "window.__kullaRegisterSync = function(ref){ window.__kullaSyncRef = ref; };");
+            if (_self is not null)
+            {
+                await JS.InvokeVoidAsync("window.__kullaRegisterSync", _self);
             }
-            window.__kullaSyncRef = null;
-            """);
-        await JS.InvokeVoidAsync("eval", "window.__kullaRegisterSync = function(ref){ window.__kullaSyncRef = ref; };");
-        await JS.InvokeVoidAsync("window.__kullaRegisterSync", _self);
+        }
+        catch (JSDisconnectedException) { }
+        catch (ObjectDisposedException) { }
+        catch (InvalidOperationException) { }
+        catch (TaskCanceledException) { }
     }
+
 
     // WSP-005: logout di satu tab menghapus sesi di semua tab lain.
     [JSInvokable]
