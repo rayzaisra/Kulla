@@ -1,0 +1,36 @@
+.kulla-module-card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    width: 180px;
+    height: 180px;
+    padding: 16px;
+    background: var(--app-surface, #fff);
+    border: 2px solid var(--neo-ink, #1F2328);
+    box-shadow: var(--neo-shadow, 4px 4px 0 var(--neo-ink, #1F2328));
+    border-radius: 4px;
+    text-decoration: none;
+    transition: transform .15s ease-out, box-shadow .15s ease-out;
+}
+
+.kulla-module-card:hover,
+.kulla-module-card:focus-visible {
+    transform: translate(-2px, -2px);
+    box-shadow: 6px 6px 0 var(--neo-ink, #1F2328);
+    outline: none;
+}
+
+.kulla-module-card-icon { color: var(--app-accent, #1F4D3A); }
+.kulla-module-card-label {
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--app-text-strong, #1F2328);
+    text-align: center;
+}
+.kulla-module-card-hint { font-size: 12px; color: var(--app-muted, #5A5E65); }
+
+@media (max-width: 600px) {
+    .kulla-module-card { width: 200px; height: 200px; }
+}

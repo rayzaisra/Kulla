@@ -34,9 +34,9 @@ public sealed class RequireModuleAccessAttribute : Attribute, IAsyncAuthorizatio
         var moduleCode = _moduleCode ?? context.RouteData.Values["moduleCode"]?.ToString() ?? string.Empty;
         var db = context.HttpContext.RequestServices.GetRequiredService<KullaDbContext>();
 
-            .FirstOrDefaultAsync(m => m.module_code == moduleCode && m.isActive == true && m.isDeleted != true, context.HttpContext.RequestAborted);
+        var module = await db.um_module
             .AsNoTracking()
-            .FirstOrDefaultAsync(m => m.module_code == _moduleCode && m.isActive && !m.isDeleted, context.HttpContext.RequestAborted);
+            .FirstOrDefaultAsync(m => m.module_code == moduleCode && m.isActive == true && m.isDeleted != true, context.HttpContext.RequestAborted);
 
         if (module == null)
         {

@@ -23,17 +23,17 @@
             </div>
         </AuthorizeView>
 
-        <AuthorizeView>
+        <AuthorizeView Context="auth">
             <MudMenu class="kulla-ws-profile" EndIcon="@Icons.Material.Filled.KeyboardArrowDown"
                      IconColor="Color.Inherit" ActivationOrigin="Origin.CenterBottom">
                 <ActivatorContent>
-                    <MudButton Class="kulla-ws-avatar-btn" Variant="Variant.Text" DisableElevation="true">
-                        <span class="kulla-ws-avatar">@((context.User.Identity?.Name ?? "U").Substring(0, 1).ToUpperInvariant())</span>
-                        <span class="kulla-ws-username">@context.User.Identity?.Name</span>
+                    <MudButton Class="kulla-ws-avatar-btn" Variant="Variant.Text" DropShadow="false">
+                        <span class="kulla-ws-avatar">@((auth.User.Identity?.Name ?? "U").Substring(0, 1).ToUpperInvariant())</span>
+                        <span class="kulla-ws-username">@auth.User.Identity?.Name</span>
                     </MudButton>
                 </ActivatorContent>
                 <ChildContent>
-                    <MudText Class="px-4 py-2" Typo="Typo.Caption">@context.User.Identity?.Name</MudText>
+                    <MudText Class="px-4 py-2" Typo="Typo.subtitle2">@auth.User.Identity?.Name</MudText>
                     <MudDivider />
                     <MudMenuItem OnClick="LogoutAsync">@L["Logout"]</MudMenuItem>
                 </ChildContent>
@@ -53,48 +53,3 @@
         Navigation.NavigateTo("/login", true);
     }
 }
-
-<style>
-    .kulla-workspace { min-height: 100vh; background: var(--app-bg, #f9f9ff); }
-
-    .kulla-ws-header {
-        height: 72px;
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 16px;
-        padding: 0 24px;
-        background: var(--app-secondary, #1F4D3A);
-        border-bottom: 2px solid var(--neo-ink, #1F2328);
-    }
-
-    .kulla-ws-brand { display: flex; align-items: center; gap: 12px; }
-    .kulla-ws-wordmark { color: var(--app-accent-ink, #fff); font-weight: 600; font-size: 20px; }
-
-    .kulla-ws-hero { text-align: center; flex: 1; }
-    .kulla-ws-title {
-        margin: 0;
-        font-size: 28px;
-        font-weight: 600;
-        color: var(--app-accent-ink, #fff);
-    }
-    .kulla-ws-subtitle { margin: 0; font-size: 14px; color: var(--app-accent-ink, #fff); opacity: .85; }
-
-    .kulla-ws-profile { color: var(--app-accent-ink, #fff); }
-    .kulla-ws-avatar-btn { text-transform: none; color: var(--app-accent-ink, #fff); }
-    .kulla-ws-avatar {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        width: 40px;
-        height: 40px;
-        border-radius: 50%;
-        border: 2px solid var(--neo-ink, #1F2328);
-        background: var(--app-surface, #fff);
-        color: var(--app-text-strong, #1F2328);
-        font-weight: 600;
-    }
-    .kulla-ws-username { font-size: 14px; }
-
-    .kulla-ws-body { padding: 32px 24px; }
-</style>

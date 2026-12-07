@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using Kulla.Api.Authorization;
+using Kulla.Infrastructure.Services;
 
 using Hangfire;
 
@@ -11,7 +12,6 @@ using Microsoft.Extensions.Configuration;
 using Kulla.Api.Helpers;
 using Kulla.Application.DTOs.Auth;
 using Kulla.Application.Exceptions;
-using Kulla.Application.Interfaces;
 using Kulla.Application.Interfaces;
 using Kulla.Application.Interfaces.Queries;
 
@@ -27,7 +27,6 @@ public class AuthController : ControllerBase
     private readonly IBackgroundJobClient _backgroundJobs;
     private readonly IConfiguration _configuration;
     private readonly IWebHostEnvironment _environment;
-    private readonly IErrorLogService _errorLog;
     private readonly IErrorLogService _errorLog;
     private readonly IModuleQueryService _moduleQuery;
     public AuthController(
@@ -56,8 +55,8 @@ public class AuthController : ControllerBase
     [HttpGet("my-modules")]
     public async Task<IActionResult> GetMyModules(CancellationToken cancellationToken)
     {
-        var userId = User.Identity?.Name ?? string.Empty;
         var userId = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? string.Empty;
+        var modules = await _moduleQuery.GetModulesForUserAsync(userId, cancellationToken);
         return Ok(modules);
     }
 

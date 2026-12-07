@@ -3,6 +3,7 @@
 @layout WorkspaceLayout
 @inject LanguageService L
 @inject AuthService Auth
+@inject NavigationManager Navigation
 @using Kulla.Shared.Components.Workspace
 
 <div class="kulla-ws-carousel" role="region" aria-label="@L["Workspace"]">
@@ -32,8 +33,8 @@
             .Take(PageSize)
             .ToList();
 
-        <MudButton class="kulla-ws-nav" Disabled="@(_pageIndex == 0)" OnClick="@(async () => await GoToAsync(_pageIndex - 1))"
-                   Icon="@Icons.Material.Filled.ChevronLeft" aria-label="Previous" />
+        <MudButton class="kulla-ws-nav" Disabled="@(_pageIndex == 0)" OnClick="PrevAsync"
+                   StartIcon="@Icons.Material.Filled.ChevronLeft" aria-label="Previous" />
         <div class="kulla-ws-track" style="transform: translateX(0);">
             @foreach (var m in pageModules)
             {
@@ -41,8 +42,8 @@
             }
         </div>
         <MudButton class="kulla-ws-nav" Disabled="@((_pageIndex + 1) * PageSize >= _modules.Count)"
-                   OnClick="@(async () => await GoToAsync(_pageIndex + 1))"
-                   Icon="@Icons.Material.Filled.ChevronRight" aria-label="Next" />
+                   OnClick="NextAsync"
+                   StartIcon="@Icons.Material.Filled.ChevronRight" aria-label="Next" />
     }
 </div>
 
@@ -51,7 +52,7 @@
     private bool _loading = true;
     private int _pageIndex;
 
-    private sealed record ModuleItem(string Code, string Name, string Icon, string Url);
+    private sealed record ModuleItem(string Code, string Name, string Icon, string Url, int Order);
     private List<ModuleItem> _modules = new();
 
     protected override async Task OnInitializedAsync()
@@ -62,7 +63,7 @@
             if (modules is not null)
             {
                 _modules = modules
-                    .Select(m => new ModuleItem(m.ModuleCode, m.ModuleName, m.ModuleIcon ?? "Extension", m.ModuleUrl ?? "/"))
+                    .Select(m => new ModuleItem(m.ModuleCode, m.ModuleName, m.ModuleIcon ?? "Extension", m.ModuleUrl ?? "/", m.Order))
                     .OrderBy(m => m.Order)
                     .ToList();
             }
@@ -73,6 +74,8 @@
         }
     }
 
+    private Task PrevAsync() => GoToAsync(_pageIndex - 1);
+    private Task NextAsync() => GoToAsync(_pageIndex + 1);
     private async Task GoToAsync(int index)
     {
         _pageIndex = index;
@@ -84,74 +87,3 @@
         Navigation.NavigateTo("/login", true);
     }
 }
-
-<style>
-    .kulla-ws-carousel {
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        gap: 16px;
-        max-width: 1200px;
-        margin: 0 auto;
-        min-height: 280px;
-    }
-
-    .kulla-ws-track {
-        display: flex;
-        flex-wrap: wrap;
-        justify-content: center;
-        gap: 24px;
-        transition: transform 240ms ease-out;
-    }
-
-    .kulla-ws-nav {
-        border: 2px solid var(--neo-ink, #1F2328);
-        box-shadow: var(--neo-shadow, 3px 3px 0 var(--neo-ink, #1F2328));
-        border-radius: 4px;
-    }
-
-    .kulla-ws-skeleton { display: flex; gap: 24px; align-items: center; }
-    .kulla-ws-skeleton-card {
-        width: 180px;
-        height: 180px;
-        background: var(--app-soft, #D9CDB6);
-        border-radius: 4px;
-        animation: kulla-shimmer 1.2s ease-in-out infinite;
-    }
-
-    .kulla-ws-empty {
-        text-align: center;
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        gap: 12px;
-    }
-    .kulla-ws-empty-brick {
-        width: 64px;
-        height: 64px;
-        background: var(--app-mobile-accent, #D13F25);
-        border: 2px solid var(--neo-ink, #1F2328);
-        box-shadow: var(--neo-shadow, 4px 4px 0 var(--neo-ink, #1F2328));
-        border-radius: 4px;
-    }
-    .kulla-ws-empty h2 { color: var(--app-text-strong, #1F2328); font-size: 20px; }
-    .kulla-ws-empty p { color: var(--app-muted, #5A5E65); }
-
-    .kulla-ws-sr-only {
-        position: absolute;
-        width: 1px;
-        height: 1px;
-        overflow: hidden;
-        clip: rect(0, 0, 0, 0);
-    }
-
-    @keyframes kulla-shimmer {
-        0%, 100% { opacity: 1; }
-        50% { opacity: .55; }
-    }
-
-    @media (prefers-reduced-motion: reduce) {
-        .kulla-ws-track { transition: none; }
-        .kulla-ws-skeleton-card { animation: none; }
-    }
-</style>

@@ -17,8 +17,8 @@ public class ModuleQueryService : IModuleQueryService
     public async Task<List<WorkspaceModuleDto>> GetModulesForUserAsync(string userId, CancellationToken cancellationToken = default)
     {
         var groupIds = await _context.um_user_group
-            .Where(ug => ug.user_id == userId && ug.isActive && !ug.isDeleted)
             .Where(ug => ug.user_id == userId && ug.isActive == true && ug.isDeleted != true)
+            .Select(ug => ug.group_id)
             .ToListAsync(cancellationToken);
 
         var modules = await (from gm in _context.um_group_module
