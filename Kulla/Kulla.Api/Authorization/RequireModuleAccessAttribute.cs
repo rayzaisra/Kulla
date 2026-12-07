@@ -31,7 +31,7 @@ public sealed class RequireModuleAccessAttribute : Attribute, IAsyncAuthorizatio
         }
 
         var userId = context.HttpContext.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value ?? string.Empty;
-        var moduleCode = _moduleCode ?? context.RouteData.Values["moduleCode"]?.ToString() ?? string.Empty;
+        var moduleCode = (_moduleCode ?? context.RouteData.Values["moduleCode"]?.ToString() ?? string.Empty).ToUpperInvariant();
         var db = context.HttpContext.RequestServices.GetRequiredService<KullaDbContext>();
 
         var module = await db.um_module

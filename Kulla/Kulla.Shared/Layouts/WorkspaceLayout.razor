@@ -16,12 +16,7 @@
             <span class="kulla-ws-wordmark">kulla</span>
         </div>
 
-        <AuthorizeView>
-            <div class="kulla-ws-hero">
-                <h1 class="kulla-ws-title">@string.Format(L["WorkspaceWelcome"], context.User.Identity?.Name ?? "User")</h1>
-                <p class="kulla-ws-subtitle">@L["WorkspaceSubtitle"]</p>
-            </div>
-        </AuthorizeView>
+
 
         <AuthorizeView Context="auth">
             <MudMenu class="kulla-ws-profile" EndIcon="@Icons.Material.Filled.KeyboardArrowDown"

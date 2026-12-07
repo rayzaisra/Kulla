@@ -66,3 +66,7 @@
     .kulla-ws-track { transition: none; }
     .kulla-ws-skeleton-card { animation: none; }
 }
+
+.kulla-ws-hero { text-align: center; margin: 0 0 8px; }
+.kulla-ws-hero h1 { margin: 0; font-size: 32px; font-weight: 600; color: var(--app-text-strong, #1F2328); }
+.kulla-ws-hero p { margin: 8px 0 0; color: var(--app-muted, #5A5E65); font-size: 14px; }

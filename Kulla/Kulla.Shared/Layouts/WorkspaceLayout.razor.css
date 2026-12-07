@@ -39,4 +39,4 @@
 }
 .kulla-ws-username { font-size: 14px; }
 
-.kulla-ws-body { padding: 32px 24px; }
+.kulla-ws-body { padding: 32px 24px; display: flex; flex-direction: column; align-items: center; gap: 40px; }

@@ -1,6 +1,6 @@
 @inject IJSRuntime JS
 @inject NavigationManager Navigation
-@implements IDisposable
+@implements IAsyncDisposable
 
 @code {
     private DotNetObjectReference<SessionSync>? _self;
@@ -37,8 +37,16 @@
         Navigation.NavigateTo("/login", true);
     }
 
-    public void Dispose()
+    public async ValueTask DisposeAsync()
     {
+        try
+        {
+            await JS.InvokeVoidAsync("eval", "window.__kullaSyncRef = null;");
+        }
+        catch (JSDisconnectedException) { }
+        catch (ObjectDisposedException) { }
+        catch (InvalidOperationException) { }
+
         _self?.Dispose();
     }
 }

@@ -6,6 +6,13 @@
 @inject NavigationManager Navigation
 @using Kulla.Shared.Components.Workspace
 
+<AuthorizeView>
+    <div class="kulla-ws-hero">
+        <h1 class="kulla-ws-hero-title">@string.Format(L["WorkspaceWelcome"], context.User.Identity?.Name ?? "User")</h1>
+        <p class="kulla-ws-hero-sub">@L["WorkspaceSubtitle"]</p>
+    </div>
+</AuthorizeView>
+
 <div class="kulla-ws-carousel" role="region" aria-label="@L["Workspace"]">
     @if (_loading)
     {
