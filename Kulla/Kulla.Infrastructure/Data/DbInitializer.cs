@@ -21,6 +21,7 @@ public static class DbInitializer
         {
             await LookupSeeder.SeedAsync(context, cancellationToken);
             await MenuSeeder.SeedAsync(context, cancellationToken);
+            await ModuleSeeder.SeedAsync(context, cancellationToken);
             await ParameterSeeder.SeedAsync(context, cancellationToken);
             await NotificationSeeder.SeedAsync(context, cancellationToken);
             return;
@@ -94,6 +95,7 @@ public static class DbInitializer
         await context.SaveChangesAsync(cancellationToken);
         await LookupSeeder.SeedAsync(context, cancellationToken);
         await MenuSeeder.SeedAsync(context, cancellationToken);
+        await ModuleSeeder.SeedAsync(context, cancellationToken);
         await ParameterSeeder.SeedAsync(context, cancellationToken);
         await NotificationSeeder.SeedAsync(context, cancellationToken);
     }

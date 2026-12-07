@@ -29,4 +29,7 @@ public partial class um_menu : BaseEntity
 
     [StringLength(255)]
     public string? component_type { get; set; }
+
+    [StringLength(50)]
+    public string? module_id { get; set; }
 }

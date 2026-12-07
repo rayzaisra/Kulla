@@ -48,6 +48,8 @@ public class KullaDbContext : DbContext
 
     public DbSet<um_menu> um_menu => Set<um_menu>();
     public DbSet<um_group_menu> um_group_menu => Set<um_group_menu>();
+    public DbSet<um_module> um_module => Set<um_module>();
+    public DbSet<um_group_module> um_group_module => Set<um_group_module>();
 
     public DbSet<tb_screen_menu> tb_screen_menu => Set<tb_screen_menu>();
     public DbSet<tb_screen_menu_child> tb_screen_menu_child => Set<tb_screen_menu_child>();
@@ -308,6 +310,15 @@ public class KullaDbContext : DbContext
         modelBuilder.Entity<um_menu>().HasKey(e => e.id);
         modelBuilder.Entity<um_menu>().HasIndex(e => e.menu_unique).IsUnique();
         modelBuilder.Entity<um_group_menu>().HasKey(e => e.id);
+        modelBuilder.Entity<um_module>().HasKey(e => e.module_id);
+        modelBuilder.Entity<um_group_module>().HasKey(e => e.group_module_id);
+        modelBuilder.Entity<um_group_module>().HasIndex(e => new { e.group_id, e.module_id }).IsUnique();
+        modelBuilder.Entity<um_menu>()
+            .HasOne<um_module>()
+            .WithMany()
+            .HasForeignKey(e => e.module_id)
+            .HasPrincipalKey(e => e.module_id)
+            .OnDelete(DeleteBehavior.SetNull);
 
         modelBuilder.Entity<um_group_menu>()
             .HasOne<um_menu>()
