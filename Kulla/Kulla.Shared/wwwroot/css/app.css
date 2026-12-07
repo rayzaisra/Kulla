@@ -3441,3 +3441,189 @@ html[data-palette="kulla"][data-theme-mode="dark"] {
     --kulla-brick: #C6F432;
 }
 body { font-family: var(--kulla-font-body, inherit); }
+
+/* ============================================================
+   KULLA WORKSPACE (P2) — dipindah dari scoped css karena host
+   tidak mereferensikan bundle .scp.css dari Razor Class Library
+   ============================================================ */
+/* ---- WorkspaceLayout.razor.css ---- */
+.kulla-workspace { min-height: 100vh; background: var(--app-bg, #f9f9ff); }
+
+.kulla-ws-header {
+    height: 72px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 0 24px;
+    background: var(--app-secondary, #1F4D3A);
+    border-bottom: 2px solid var(--neo-ink, #1F2328);
+}
+
+.kulla-ws-brand { display: flex; align-items: center; gap: 12px; }
+.kulla-ws-wordmark { color: var(--app-accent-ink, #fff); font-weight: 600; font-size: 20px; }
+
+.kulla-ws-hero { text-align: center; flex: 1; }
+.kulla-ws-title {
+    margin: 0;
+    font-size: 28px;
+    font-weight: 600;
+    color: var(--app-accent-ink, #fff);
+}
+.kulla-ws-subtitle { margin: 0; font-size: 14px; color: var(--app-accent-ink, #fff); opacity: .85; }
+
+.kulla-ws-profile { color: var(--app-accent-ink, #fff); }
+.kulla-ws-avatar-btn { text-transform: none; color: var(--app-accent-ink, #fff); }
+.kulla-ws-avatar {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    border: 2px solid var(--neo-ink, #1F2328);
+    background: var(--app-surface, #fff);
+    color: var(--app-text-strong, #1F2328);
+    font-weight: 600;
+}
+.kulla-ws-username { font-size: 14px; }
+
+.kulla-ws-body { padding: 32px 24px; display: flex; flex-direction: column; align-items: center; gap: 40px; }
+
+
+/* ---- Workspace.razor.css ---- */
+.kulla-ws-carousel {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    max-width: 1200px;
+    margin: 0 auto;
+    min-height: 280px;
+}
+
+.kulla-ws-track {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 24px;
+    transition: transform 240ms ease-out;
+}
+
+.kulla-ws-nav {
+    border: 2px solid var(--neo-ink, #1F2328);
+    box-shadow: var(--neo-shadow, 3px 3px 0 var(--neo-ink, #1F2328));
+    border-radius: 4px;
+}
+
+.kulla-ws-skeleton { display: flex; gap: 24px; align-items: center; }
+.kulla-ws-skeleton-card {
+    width: 180px;
+    height: 180px;
+    background: var(--app-soft, #D9CDB6);
+    border-radius: 4px;
+    animation: kulla-shimmer 1.2s ease-in-out infinite;
+}
+
+.kulla-ws-empty {
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+}
+.kulla-ws-empty-brick {
+    width: 64px;
+    height: 64px;
+    background: var(--app-mobile-accent, #D13F25);
+    border: 2px solid var(--neo-ink, #1F2328);
+    box-shadow: var(--neo-shadow, 4px 4px 0 var(--neo-ink, #1F2328));
+    border-radius: 4px;
+}
+.kulla-ws-empty h2 { color: var(--app-text-strong, #1F2328); font-size: 20px; }
+.kulla-ws-empty p { color: var(--app-muted, #5A5E65); }
+
+.kulla-ws-sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+}
+
+@keyframes kulla-shimmer {
+    0%, 100% { opacity: 1; }
+    50% { opacity: .55; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .kulla-ws-track { transition: none; }
+    .kulla-ws-skeleton-card { animation: none; }
+}
+
+.kulla-ws-hero { text-align: center; margin: 0 0 8px; }
+.kulla-ws-hero h1 { margin: 0; font-size: 32px; font-weight: 600; color: var(--app-text-strong, #1F2328); }
+.kulla-ws-hero p { margin: 8px 0 0; color: var(--app-muted, #5A5E65); font-size: 14px; }
+
+
+/* ---- ModuleCard.razor.css ---- */
+.kulla-module-card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    width: 180px;
+    height: 180px;
+    padding: 16px;
+    background: var(--app-surface, #fff);
+    border: 2px solid var(--neo-ink, #1F2328);
+    box-shadow: var(--neo-shadow, 4px 4px 0 var(--neo-ink, #1F2328));
+    border-radius: 4px;
+    text-decoration: none;
+    transition: transform .15s ease-out, box-shadow .15s ease-out;
+}
+
+.kulla-module-card:hover,
+.kulla-module-card:focus-visible {
+    transform: translate(-2px, -2px);
+    box-shadow: 6px 6px 0 var(--neo-ink, #1F2328);
+    outline: none;
+}
+
+.kulla-module-card-icon { color: var(--app-accent, #1F4D3A); }
+.kulla-module-card-label {
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--app-text-strong, #1F2328);
+    text-align: center;
+}
+.kulla-module-card-hint { font-size: 12px; color: var(--app-muted, #5A5E65); }
+
+@media (max-width: 600px) {
+    .kulla-module-card { width: 200px; height: 200px; }
+}
+
+
+/* ---- ModuleDashboard.razor.css ---- */
+.kulla-access-denied {
+    max-width: 480px;
+    margin: 64px auto;
+    padding: 32px;
+    text-align: center;
+    background: var(--app-surface, #fff);
+    border: 2px solid var(--neo-ink, #1F2328);
+    box-shadow: var(--neo-shadow, 4px 4px 0 var(--neo-ink, #1F2328));
+    border-radius: 4px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+}
+.kulla-ad-icon { color: var(--app-danger, #A8261C); }
+.kulla-access-denied h2 { color: var(--app-danger, #A8261C); font-size: 20px; font-weight: 600; }
+.kulla-access-denied p { color: var(--app-text, #3A3F46); margin: 0; }
+.kulla-ad-code { font-size: 12px; color: var(--app-muted, #5A5E65); font-family: var(--kulla-font-mono, Consolas, monospace); }
+.kulla-ad-placeholder { color: var(--app-muted, #5A5E65); padding: 32px; }
+
+
