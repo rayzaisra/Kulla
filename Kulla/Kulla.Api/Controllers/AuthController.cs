@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using Kulla.Api.Authorization;
 
 using Hangfire;
 
@@ -46,6 +47,11 @@ public class AuthController : ControllerBase
         _errorLog = errorLog;
         _moduleQuery = moduleQueryService;
     }
+
+    [HttpGet("module-access/{moduleCode}")]
+    [RequireModuleAccess]
+    public IActionResult GetModuleAccess(string moduleCode)
+        => Ok(new { moduleCode });
 
     [HttpGet("my-modules")]
     public async Task<IActionResult> GetMyModules(CancellationToken cancellationToken)
