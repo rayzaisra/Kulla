@@ -9,11 +9,10 @@ public sealed class LanguageService
 
     private readonly IJSRuntime _js;
     private bool _initialized;
-
     public LanguageService(IJSRuntime js)
     {
         _js = js;
-        Language = "en";
+        Language = "id";
     }
 
     public event Action? OnChange;
