@@ -1,0 +1,52 @@
+<Project Sdk="Microsoft.NET.Sdk.BlazorWebAssembly">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <OverrideHtmlAssetPlaceholders>true</OverrideHtmlAssetPlaceholders>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Components.Authorization" Version="10.0.14" />
+    <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly" Version="10.0.14" />
+    <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly.Authentication" Version="10.0.14" />
+    <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly.DevServer" Version="10.0.14" PrivateAssets="all" />
+    <PackageReference Include="Microsoft.AspNetCore.SignalR.Client" Version="10.0.14" />
+    <PackageReference Include="Microsoft.Extensions.Http" Version="10.0.14" />
+    <PackageReference Include="MudBlazor" Version="9.12.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Kulla.Application\Kulla.Application.csproj" />
+    <ProjectReference Include="..\Kulla.Shared\Kulla.Shared.csproj" />
+  </ItemGroup>
+
+  <PropertyGroup>
+    <ApiLaunchSettingsPath>..\Kulla.Api\Properties\launchSettings.json</ApiLaunchSettingsPath>
+    <ApiDebugSettingsPath>$(MSBuildProjectDirectory)\wwwroot\appsettings.Development.json</ApiDebugSettingsPath>
+  </PropertyGroup>
+
+  <Target Name="GenerateApiDebugSettings"
+          BeforeTargets="BeforeBuild"
+          Condition="'$(Configuration)' == 'Debug' And Exists('$(ApiLaunchSettingsPath)')">
+    <ReadLinesFromFile File="$(ApiLaunchSettingsPath)">
+      <Output TaskParameter="Lines" ItemName="_ApiLaunchSettingsLines" />
+    </ReadLinesFromFile>
+    <ItemGroup>
+      <_ApiSslPortLine Include="@(_ApiLaunchSettingsLines)"
+                       Condition="$([System.String]::Copy('%(Identity)').Contains('sslPort'))" />
+    </ItemGroup>
+    <PropertyGroup>
+      <_ApiSslPortText>@(_ApiSslPortLine)</_ApiSslPortText>
+      <_ApiSslPort>$([System.Text.RegularExpressions.Regex]::Match($(_ApiSslPortText), '\d+').Value)</_ApiSslPort>
+      <_ApiDebugBaseUrl>https://localhost:7143</_ApiDebugBaseUrl>
+      <_ApiDebugBaseUrl Condition="'$(_ApiSslPort)' != ''">https://localhost:$(_ApiSslPort)</_ApiDebugBaseUrl>
+    </PropertyGroup>
+    <WriteLinesToFile File="$(ApiDebugSettingsPath)"
+                      Lines="{&quot;ApiBaseUrl&quot;:&quot;$(_ApiDebugBaseUrl)&quot;,&quot;ApiFallbackUrls&quot;:[&quot;https://localhost:7143&quot;,&quot;https://localhost:44333&quot;,&quot;http://localhost:7142&quot;]}"
+                      Overwrite="true"
+                      WriteOnlyWhenDifferent="true" />
+  </Target>
+
+</Project>

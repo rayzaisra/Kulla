@@ -1,11 +1,28 @@
+﻿# Dokumentasi internal & aturan (tidak dipublikasikan)
+/docs/
+/AGENTS.md
 
-# Local tools and configuration
-.archify/
-.commandcode/
-.refs/
+# Backup solusi versi npm
+/Kulla_old_npm/
 
-# Git repository
-.git/
+# Tooling lokal
+/node_modules/
+/package.json
+/package-lock.json
+/.refs/
+/.commandcode/
 
-# Node.js dependencies
-node_modules/
+# Build artifacts
+**/bin/
+**/obj/
+.vs/
+*.user
+
+# Konfigurasi berisi kredensial Development (tidak dipublikasikan)
+Kulla/**/appsettings.json
+Kulla/**/appsettings.Development.json
+Kulla/**/launchSettings.json
+# Kecuali templat bersih untuk repo
+!Kulla/Kulla.Api/appsettings.template.json
+
+/.archify/

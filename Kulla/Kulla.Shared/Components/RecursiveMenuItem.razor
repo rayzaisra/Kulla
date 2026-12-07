@@ -1,0 +1,113 @@
+@using Kulla.Application.DTOs.Menu
+@using Kulla.Shared.Utils
+@inject LanguageService L
+
+@if (Item.Children is { Count: > 0 })
+{
+    <div class="sidebar-group @(_expanded ? "sidebar-group-open" : string.Empty)">
+        <button type="button"
+                class="sidebar-link sidebar-group-toggle @(IsActive ? "is-active" : string.Empty)"
+                aria-expanded="@_expanded"
+                aria-current="@(IsActive ? "page" : null)"
+                @onclick="Toggle">
+            <MudIcon Icon="@MenuIconResolver.GetIcon(Item.MenuIcon)" Class="sidebar-link-icon" />
+            <span class="sidebar-label" title="@MenuLabel">
+                <span class="sidebar-label-text @LongLabelClass">@MenuLabel</span>
+            </span>
+            <MudIcon Icon="@(_expanded ? Icons.Material.Filled.ExpandLess : Icons.Material.Filled.ExpandMore)"
+                     Class="sidebar-arrow" />
+        </button>
+
+        @if (_expanded)
+        {
+            <div class="sidebar-children">
+                @if (Item.Children.All(child => child.Children is not { Count: > 0 }))
+                {
+                    <div class="menu-tile-grid">
+                        @foreach (var child in Item.Children.OrderBy(c => c.OrderSeq))
+                        {
+                            <RecursiveMenuItem Item="child" OnOpen="OnOpen" ActiveUrl="ActiveUrl" AsTile="true" />
+                        }
+                    </div>
+                }
+                else
+                {
+                    @foreach (var child in Item.Children.OrderBy(c => c.OrderSeq))
+                    {
+                        <RecursiveMenuItem Item="child" OnOpen="OnOpen" ActiveUrl="ActiveUrl" />
+                    }
+                }
+            </div>
+        }
+    </div>
+}
+else if (AsTile)
+{
+    <button type="button"
+            class="menu-tile @(IsActive ? "is-active" : string.Empty)"
+            aria-current="@(IsActive ? "page" : null)"
+            disabled="@(string.IsNullOrWhiteSpace(Item.ComponentType))"
+            @onclick="@(() => OnOpen.InvokeAsync(Item))">
+        <MudIcon Icon="@MenuIconResolver.GetIcon(Item.MenuIcon)" />
+        <span>@MenuLabel</span>
+    </button>
+}
+else
+{
+    <button type="button"
+            class="sidebar-link @(IsActive ? "is-active" : string.Empty)"
+            aria-current="@(IsActive ? "page" : null)"
+            disabled="@(string.IsNullOrWhiteSpace(Item.ComponentType))"
+            @onclick="@(() => OnOpen.InvokeAsync(Item))">
+        <MudIcon Icon="@MenuIconResolver.GetIcon(Item.MenuIcon)" Class="sidebar-link-icon" />
+        <span class="sidebar-label" title="@Item.MenuName">
+            <span class="sidebar-label-text @LongLabelClass">@Item.MenuName</span>
+        </span>
+    </button>
+}
+
+@code {
+    [Parameter, EditorRequired]
+    public MenuItemDto Item { get; set; } = new();
+
+    [Parameter]
+    public EventCallback<MenuItemDto> OnOpen { get; set; }
+
+    [Parameter]
+    public bool AsTile { get; set; }
+
+    [Parameter]
+    public bool Expanded { get; set; }
+
+    [Parameter]
+    public string? ActiveUrl { get; set; }
+
+    private bool _expanded;
+
+    private bool IsActive => IsActiveItem(Item, ActiveUrl);
+
+    private string MenuLabel => L.Menu(Item.MenuUnique, Item.MenuName);
+
+    private string? LongLabelClass => MenuLabel.Length > 14 ? "sidebar-label-long" : null;
+
+    private static bool IsActiveItem(MenuItemDto item, string? activeUrl)
+    {
+        if (!string.IsNullOrWhiteSpace(activeUrl)
+            && string.Equals(item.MenuUrl, activeUrl, StringComparison.OrdinalIgnoreCase))
+        {
+            return true;
+        }
+
+        return item.Children.Any(child => IsActiveItem(child, activeUrl));
+    }
+
+    protected override void OnParametersSet()
+    {
+        if (Expanded)
+        {
+            _expanded = true;
+        }
+    }
+
+    private void Toggle() => _expanded = !_expanded;
+}

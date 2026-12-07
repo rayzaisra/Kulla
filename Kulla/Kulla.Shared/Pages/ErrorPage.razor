@@ -1,0 +1,26 @@
+@page "/error"
+@page "/not-found"
+@layout MainLayout
+@attribute [AllowAnonymous]
+@inject LanguageService L
+@implements IDisposable
+
+<MudContainer MaxWidth="MaxWidth.Medium" Class="pa-6 ryz-error-page">
+    <MudPaper Elevation="0" Class="ryz-error-card">
+        <div class="ryz-error-kicker">RyzCore Workspace</div>
+        <h1>@L["PageNotFound"]</h1>
+        <p class="ryz-error-copy">@L["PageNotFoundDescription"]</p>
+        <div class="ryz-error-actions">
+            <MudButton Href="/dashboard" Variant="Variant.Filled" Color="Color.Primary">@L["GoToDashboard"]</MudButton>
+            <MudButton Href="/" Variant="Variant.Outlined" Color="Color.Primary">@L["GoToSignIn"]</MudButton>
+        </div>
+    </MudPaper>
+</MudContainer>
+
+@code {
+    protected override void OnInitialized() => L.OnChange += HandleLanguageChanged;
+
+    private void HandleLanguageChanged() => InvokeAsync(StateHasChanged);
+
+    public void Dispose() => L.OnChange -= HandleLanguageChanged;
+}

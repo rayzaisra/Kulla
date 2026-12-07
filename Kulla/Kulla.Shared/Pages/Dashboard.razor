@@ -1,0 +1,78 @@
+@page "/dashboard"
+@layout AuthenticatedLayout
+@attribute [Authorize]
+@implements IDisposable
+@inject AuthenticationStateProvider AuthenticationStateProvider
+@inject LanguageService L
+
+<MudContainer MaxWidth="MaxWidth.False" Class="pa-0 dashboard-page">
+    <MudPaper Elevation="0" Class="dashboard-hero">
+        <div class="dashboard-hero-copy">
+            <div class="dashboard-kicker">RyzCore / @L["EnterpriseCodingFramework"]</div>
+            <h1>@L.Format("HelloName", _displayName)</h1>
+            <p class="dashboard-manifesto">@Manifesto</p>
+            <p class="dashboard-support">@L["SelectMenuToStart"]</p>
+            <div class="dashboard-hero-actions">
+                <span class="dashboard-proof-chip">@L["ProvenCorePatterns"]</span>
+                <span class="dashboard-proof-chip">@L["TabWorkspace"]</span>
+                <span class="dashboard-proof-chip">@L["BusinessReadyFoundation"]</span>
+            </div>
+        </div>
+
+        <div class="dashboard-hero-signal" aria-hidden="true">
+            <div class="dashboard-signal-label">@L["BusinessTabSnap"]</div>
+            <div class="dashboard-signal-track">
+                <span class="dashboard-signal-node">Pattern</span>
+                <span class="dashboard-signal-arrow"></span>
+                <span class="dashboard-signal-node is-active">@L["Business"]</span>
+            </div>
+            <div class="dashboard-signal-caption">@L["BusinessReadyFoundation"]</div>
+        </div>
+    </MudPaper>
+
+    <div class="dashboard-proof-grid">
+        @foreach (var proof in ProofCards)
+        {
+            <MudPaper Elevation="0" Class="dashboard-card dashboard-proof-card">
+                <div class="dashboard-proof-icon">
+                    <MudIcon Icon="@proof.Icon" />
+                </div>
+                <div class="dashboard-proof-kicker">@proof.Kicker</div>
+                <h3>@proof.Title</h3>
+                <p>@proof.Description</p>
+            </MudPaper>
+        }
+    </div>
+</MudContainer>
+
+@code {
+    private const string Manifesto =
+        "RyzCore merupakan framework coding yang dikembangkan berdasarkan pengalaman panjang dalam pengembangan aplikasi perusahaan. Dengan menyediakan pola-pola inti yang telah terbukti melalui penggunaan berulang, RyzCore dirancang untuk memangkas waktu development dan mempercepat tim dalam memenuhi kebutuhan bisnis.";
+
+    private string _displayName = "Administrator";
+
+    protected override void OnInitialized() => L.OnChange += HandleLanguageChanged;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var authState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
+        var name = authState.User.Identity?.Name;
+        if (!string.IsNullOrWhiteSpace(name))
+        {
+            _displayName = name;
+        }
+    }
+
+    private IEnumerable<ProofCard> ProofCards =>
+    [
+        new(L["Authentication"], L["ProvenCorePatterns"], L["BusinessReadyFoundation"], Icons.Material.Filled.VerifiedUser),
+        new(L["ParameterMaster"], L["MenuMapping"], L["EnterprisePortal"], Icons.Material.Filled.AccountTree),
+        new(L["TabWorkspace"], L["BusinessTabSnap"], L["SelectMenuToStart"], Icons.Material.Filled.Tab),
+    ];
+
+    private void HandleLanguageChanged() => InvokeAsync(StateHasChanged);
+
+    public void Dispose() => L.OnChange -= HandleLanguageChanged;
+
+    private sealed record ProofCard(string Kicker, string Title, string Description, string Icon);
+}

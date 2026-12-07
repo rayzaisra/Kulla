@@ -1,0 +1,230 @@
+@page "/dashboard/maintenance/user-list"
+@layout AuthenticatedLayout
+@attribute [Authorize]
+@implements IDisposable
+@inject SettingApiService SettingApi
+@inject IDialogService DialogService
+@inject ISnackbar Snackbar
+@inject ExportApiService ExportApi
+@inject NavigationManager Navigation
+@inject LanguageService L
+
+<MudBreadcrumbs Items="_breadcrumbs" Separator=">" Class="mb-3" />
+
+<div class="page-heading">
+    <div>
+        <div class="dashboard-kicker">@L["Maintenance"]</div>
+        <h1>@L["UserManagement"]</h1>
+        <p>@L["ManageUsersAndRoles"]</p>
+    </div>
+    <PermissionGate Action="PermissionAction.AddEdit">
+        <div class="d-flex gap-2">
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add" OnClick="@(_ => OpenAddAsync())">@L["AddUser"]</MudButton>
+            <MudButton Variant="Variant.Outlined" Color="Color.Primary" StartIcon="@Icons.Material.Filled.FileDownload" Class="@("ryz-busy-button" + (_isExporting ? " is-busy" : string.Empty))" Disabled="@_isExporting" OnClick="@(_ => ExportExcelAsync())">
+                @(_isExporting ? L["Exporting"] : L["ExportExcel"])
+            </MudButton>
+        </div>
+    </PermissionGate>
+</div>
+
+<MudPaper Elevation="0" Class="dashboard-card">
+    <MudTable T="UserListItemDto"
+              @ref="_table"
+              ServerData="LoadServerData"
+              Hover="true"
+              Dense="false"
+              Breakpoint="Breakpoint.Sm"
+              Elevation="0">
+        <ToolBarContent>
+            <MudSpacer />
+            <MudTextField @bind-Value="_search"
+                          @bind-Value:after="OnSearchChanged"
+                          Label="@L["Search"]"
+                          Placeholder="@L["SearchByIdNameEmail"]"
+                          Variant="Variant.Outlined"
+                          Margin="Margin.Dense"
+                          Adornment="Adornment.End"
+                          AdornmentIcon="@Icons.Material.Filled.Search"
+                          Immediate="true"
+                          Class="user-search" />
+        </ToolBarContent>
+        <HeaderContent>
+            <PermissionGate AnyOf="PermissionSets.EditDelete">
+                <MudTh Style="text-align:center;">@L["Action"]</MudTh>
+            </PermissionGate>
+            <MudTh><MudTableSortLabel T="UserListItemDto" SortLabel="userid">@L["UserIdColumn"]</MudTableSortLabel></MudTh>
+            <MudTh><MudTableSortLabel T="UserListItemDto" SortLabel="fullname">@L["FullName"]</MudTableSortLabel></MudTh>
+            <MudTh><MudTableSortLabel T="UserListItemDto" SortLabel="gendername">@L["GenderColumn"]</MudTableSortLabel></MudTh>
+            <MudTh><MudTableSortLabel T="UserListItemDto" SortLabel="email">@L["Email"]</MudTableSortLabel></MudTh>
+            <MudTh><MudTableSortLabel T="UserListItemDto" SortLabel="phonenumber">@L["PhoneNumberColumn"]</MudTableSortLabel></MudTh>
+            <MudTh><MudTableSortLabel T="UserListItemDto" SortLabel="groupname">@L["Role"]</MudTableSortLabel></MudTh>
+            <MudTh><MudTableSortLabel T="UserListItemDto" SortLabel="isactive">@L["Status"]</MudTableSortLabel></MudTh>
+        </HeaderContent>
+        <RowTemplate>
+            <PermissionGate AnyOf="PermissionSets.EditDelete">
+                <MudTd DataLabel="@L["Action"]" Style="text-align:center; white-space:nowrap;">
+                    <PermissionGate Action="PermissionAction.Edit">
+                        <MudIconButton Icon="@Icons.Material.Filled.Edit" Size="Size.Small" Color="Color.Primary" OnClick="@(_ => OpenEditAsync(context))" />
+                    </PermissionGate>
+                    <PermissionGate Action="PermissionAction.Delete">
+                        <MudIconButton Icon="@Icons.Material.Filled.Delete" Size="Size.Small" Color="Color.Error" OnClick="@(_ => DeleteAsync(context))" />
+                    </PermissionGate>
+                </MudTd>
+            </PermissionGate>
+            <MudTd DataLabel="@L["UserIdColumn"]">@context.UserId</MudTd>
+            <MudTd DataLabel="@L["FullName"]">@context.FullName</MudTd>
+            <MudTd DataLabel="@L["GenderColumn"]">@context.GenderName</MudTd>
+            <MudTd DataLabel="@L["Email"]">@context.Email</MudTd>
+            <MudTd DataLabel="@L["PhoneNumberColumn"]">@context.PhoneNumber</MudTd>
+            <MudTd DataLabel="@L["Role"]">@context.GroupName</MudTd>
+            <MudTd DataLabel="@L["Status"]">
+                @if (context.IsLocked)
+                {
+                    <MudChip T="string" Size="Size.Small" Color="Color.Error">@L["Locked"]</MudChip>
+                }
+                else if (context.IsActive)
+                {
+                    <MudChip T="string" Size="Size.Small" Color="Color.Success">@L["Active"]</MudChip>
+                }
+                else
+                {
+                    <MudChip T="string" Size="Size.Small" Color="Color.Default">@L["Inactive"]</MudChip>
+                }
+            </MudTd>
+        </RowTemplate>
+        <NoRecordsContent>
+            <MudText>@L["NoUsersFound"]</MudText>
+        </NoRecordsContent>
+        <LoadingContent>
+            <MudProgressLinear Indeterminate="true" />
+        </LoadingContent>
+        <PagerContent>
+            <MudTablePager PageSizeOptions="new[] { 10, 25, 50, 100 }" RowsPerPageString="@L["RowsPerPage"]" InfoFormat="@L["PagerInfoFormat"]" AllItemsText="@L["AllItems"]" />
+        </PagerContent>
+    </MudTable>
+</MudPaper>
+
+@code {
+    private List<BreadcrumbItem> _breadcrumbs => new()
+    {
+        new(L["Dashboard"], href: "/dashboard"),
+        new(L["Maintenance"], href: null),
+        new(L["UserManagement"], href: null, disabled: true),
+    };
+
+    private MudTable<UserListItemDto>? _table;
+    private string? _search;
+    private bool _isExporting;
+
+    protected override void OnInitialized() => L.OnChange += HandleLanguageChanged;
+
+    private async Task<TableData<UserListItemDto>> LoadServerData(TableState state, CancellationToken cancellationToken)
+    {
+        var sortDirection = state.SortDirection == SortDirection.Descending ? "desc" : "asc";
+        var response = await SettingApi.GetUsersAsync(new DataTableRequestDto
+        {
+            PageNumber = state.Page + 1,
+            PageSize = state.PageSize,
+            SearchTerm = _search,
+            SortColumn = state.SortLabel,
+            SortDirection = sortDirection,
+        });
+
+        return new TableData<UserListItemDto>
+        {
+            Items = response.Data,
+            TotalItems = response.TotalCount,
+        };
+    }
+
+    private async Task OnSearchChanged()
+    {
+        if (_table != null)
+        {
+            await _table.ReloadServerData();
+        }
+    }
+
+    private async Task ReloadAsync()
+    {
+        if (_table != null)
+        {
+            await _table.ReloadServerData();
+        }
+    }
+
+    private async Task OpenAddAsync()
+    {
+        var dialog = await DialogService.ShowAsync<AddEditUserDialog>(L["AddUser"]);
+        var result = await dialog.Result;
+        if (result is { Canceled: false })
+        {
+            await ReloadAsync();
+        }
+    }
+
+    private async Task OpenEditAsync(UserListItemDto user)
+    {
+        var parameters = new DialogParameters { ["User"] = user };
+        var dialog = await DialogService.ShowAsync<AddEditUserDialog>(L["EditUser"], parameters);
+        var result = await dialog.Result;
+        if (result is { Canceled: false })
+        {
+            await ReloadAsync();
+        }
+    }
+
+    private async Task DeleteAsync(UserListItemDto user)
+    {
+        var parameters = new DialogParameters
+        {
+            ["Title"] = L["DeleteUser"],
+            ["Message"] = L.Format("DeleteUserConfirm", user.UserId),
+            ["ConfirmText"] = L["Delete"],
+        };
+
+        var dialog = await DialogService.ShowAsync<ConfirmDialog>(L["DeleteUser"], parameters);
+        var result = await dialog.Result;
+        if (result is not { Canceled: false })
+        {
+            return;
+        }
+
+        var response = await SettingApi.DeleteUserAsync(user.UserId);
+        Snackbar.Add(response.Message ?? L["DeleteFailed"], response.Success ? Severity.Success : Severity.Error);
+        await ReloadAsync();
+    }
+
+    private async Task ExportExcelAsync()
+    {
+        if (_isExporting)
+        {
+            return;
+        }
+
+        _isExporting = true;
+        try
+        {
+            var url = await ExportApi.ExportManagementAsync("api/export/users", _search);
+            if (string.IsNullOrWhiteSpace(url))
+            {
+                Snackbar.Add(L["ExportFailed"], Severity.Error);
+                return;
+            }
+
+            Navigation.NavigateTo(url, forceLoad: true);
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add(ex.Message, Severity.Error);
+        }
+        finally
+        {
+            _isExporting = false;
+        }
+    }
+
+    private void HandleLanguageChanged() => InvokeAsync(StateHasChanged);
+
+    public void Dispose() => L.OnChange -= HandleLanguageChanged;
+}

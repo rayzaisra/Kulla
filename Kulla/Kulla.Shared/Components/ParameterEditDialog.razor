@@ -1,0 +1,172 @@
+@using Kulla.Application.DTOs.General
+@inject ParameterApiService ParameterApi
+@inject ISnackbar Snackbar
+@inject LanguageService L
+@implements IDisposable
+
+<MudDialog>
+    <TitleContent>
+        <MudText Typo="Typo.h6">@(IsEdit ? L["EditRecord"] : L["AddNewRecord"])</MudText>
+    </TitleContent>
+    <DialogContent>
+        <MudGrid Spacing="2">
+            @foreach (var field in OrderedFields)
+            {
+                var value = _values.GetValueOrDefault(field.FieldName);
+                var label = field.FieldDesc ?? field.FieldName;
+                var isTextArea = string.Equals(field.FieldType, "textarea", StringComparison.OrdinalIgnoreCase)
+                                 || string.Equals(field.FieldType, "html", StringComparison.OrdinalIgnoreCase);
+                var isPassword = string.Equals(field.FieldType, "password", StringComparison.OrdinalIgnoreCase);
+                var decodedTableName = ParameterReference.Decode(TableName);
+                var hideProviderKey = !IsEdit
+                                      && string.Equals(decodedTableName, "rf_email_provider", StringComparison.OrdinalIgnoreCase)
+                                      && field.IsKey;
+
+                if (hideProviderKey)
+                {
+                    continue;
+                }
+
+                if (string.Equals(field.FieldType, "bit", StringComparison.OrdinalIgnoreCase))
+                {
+                    <MudItem xs="12" Class="d-flex align-items-center">
+                        <MudSwitch T="bool"
+                                   Value="@IsTrue(value)"
+                                   ValueChanged="@(v => SetBool(field.FieldName, v))"
+                                   Label="@label"
+                                   Color="Color.Primary"
+                                   Disabled="@(IsEdit && field.IsKey)" />
+                    </MudItem>
+                }
+                else if (string.Equals(field.FieldType, "list", StringComparison.OrdinalIgnoreCase)
+                         && _options.TryGetValue(field.FieldName, out var options)
+                         && options.Count > 0)
+                {
+                    <MudItem xs="12">
+                        <MudSelect T="string"
+                                   Value="@value"
+                                   ValueChanged="@(v => SetValue(field.FieldName, v))"
+                                   Label="@label"
+                                   Variant="Variant.Outlined"
+                                   Required="@field.IsMandatory"
+                                   Disabled="@(IsEdit && field.IsKey)"
+                                   FullWidth="true"
+                                   Clearable="true">
+                            @foreach (var option in options)
+                            {
+                                <MudSelectItem Value="@option.Value">@option.Text</MudSelectItem>
+                            }
+                        </MudSelect>
+                    </MudItem>
+                }
+                else
+                {
+                    <MudItem xs="12">
+                        <MudTextField T="string"
+                                      Value="@value"
+                                      ValueChanged="@(v => SetValue(field.FieldName, v))"
+                                      Label="@label"
+                                      Variant="Variant.Outlined"
+                                      Required="@field.IsMandatory"
+                                      Disabled="@(IsEdit && field.IsKey)"
+                                      InputType="@(isPassword ? InputType.Password : InputType.Text)"
+                                      Lines="@(isTextArea ? 8 : string.Equals(field.FieldType, "text", StringComparison.OrdinalIgnoreCase) && (field.FieldName.Contains("query", StringComparison.OrdinalIgnoreCase) || field.FieldName.Contains("field_filter", StringComparison.OrdinalIgnoreCase)) ? 4 : 1)" />
+                    </MudItem>
+                }
+            }
+        </MudGrid>
+    </DialogContent>
+    <DialogActions>
+        <MudButton Variant="Variant.Outlined" Color="Color.Default" OnClick="@(_ => MudDialog.Cancel())">@L["Cancel"]</MudButton>
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" Class="@("ryz-busy-button" + (_saving ? " is-busy" : string.Empty))" Disabled="@_saving" OnClick="@(_ => SaveAsync())">
+            @(_saving ? L["Saving"] : L["Save"])
+        </MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter]
+    private IMudDialogInstance MudDialog { get; set; } = default!;
+
+    [Parameter]
+    public string TableName { get; set; } = string.Empty;
+
+    [Parameter]
+    public List<ParameterFieldDto> Fields { get; set; } = new();
+
+    [Parameter]
+    public Dictionary<string, string>? Row { get; set; }
+
+    private readonly Dictionary<string, string> _values = new(StringComparer.OrdinalIgnoreCase);
+    private Dictionary<string, List<DropdownItemDto>> _options = new(StringComparer.OrdinalIgnoreCase);
+    private bool _saving;
+
+    private bool IsEdit => Row != null;
+
+    private IEnumerable<ParameterFieldDto> OrderedFields
+        => Fields
+            .OrderBy(item => IsBooleanField(item) ? 1 : 0)
+            .ThenBy(item => string.Equals(item.FieldName, "is_active", StringComparison.OrdinalIgnoreCase) ? 1 : 0)
+            .ThenBy(item => item.OrderSeq);
+
+    private static bool IsBooleanField(ParameterFieldDto field)
+        => string.Equals(field.FieldType, "bit", StringComparison.OrdinalIgnoreCase);
+
+    protected override async Task OnInitializedAsync()
+    {
+        L.OnChange += HandleLanguageChanged;
+        _options = await ParameterApi.GetOptionsAsync(TableName);
+
+        if (Row != null)
+        {
+            foreach (var pair in Row.Where(e => !e.Key.Equals("__key", StringComparison.OrdinalIgnoreCase)))
+            {
+                _values[pair.Key] = pair.Value;
+            }
+        }
+    }
+
+    private void SetValue(string field, string? value) => _values[field] = value ?? string.Empty;
+
+    private void SetBool(string field, bool value) => _values[field] = value ? "true" : "false";
+
+    private static bool IsTrue(string? value)
+        => value == "1" || string.Equals(value, "true", StringComparison.OrdinalIgnoreCase);
+
+    private async Task SaveAsync()
+    {
+        if (_saving)
+        {
+            return;
+        }
+
+        _saving = true;
+        try
+        {
+            var result = await ParameterApi.SaveAsync(new ParameterSaveRequestDto
+            {
+                TableName = TableName,
+                Key = Row?.GetValueOrDefault("__key"),
+                Values = _values,
+            });
+
+            if (result.Success)
+            {
+                Snackbar.Add(result.Message ?? L["RequestSentForApproval"], Severity.Success);
+                MudDialog.Close(DialogResult.Ok(true));
+            }
+            else
+            {
+                Snackbar.Add(result.Message ?? L["SaveFailed"], Severity.Error);
+            }
+        }
+        finally
+        {
+            _saving = false;
+        }
+    }
+
+    private void HandleLanguageChanged() => InvokeAsync(StateHasChanged);
+
+    public void Dispose() => L.OnChange -= HandleLanguageChanged;
+}

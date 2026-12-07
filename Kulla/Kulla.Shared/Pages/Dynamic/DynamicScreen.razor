@@ -1,0 +1,795 @@
+@page "/dynamic/screen/{ScreenId}"
+@layout AuthenticatedLayout
+@attribute [Authorize]
+@implements IDisposable
+@using System.Text.Json
+@using System.Text.RegularExpressions
+@inject DynamicApiService DynamicApi
+@inject ExportApiService ExportApi
+@inject IExcelFilePicker ExcelFilePicker
+@inject TabStateService TabService
+@inject IDialogService DialogService
+@inject ITokenStorage TokenStorage
+@inject NavigationManager Navigation
+@inject ISnackbar Snackbar
+@inject CurrentUserAccessService Access
+@inject LanguageService L
+
+<div class="page-heading">
+    <div>
+        <div class="dashboard-kicker">@L["DynamicScreen"]</div>
+        <h1>@(_screen?.Description ?? ScreenId)</h1>
+        <p>@L["DynamicScreenSubtitle"]</p>
+    </div>
+</div>
+
+@if (_error != null)
+{
+    <MudAlert Severity="Severity.Error">@_error</MudAlert>
+}
+
+@if (_screen != null)
+{
+    <MudPaper Elevation="0" Class="dynamic-filter-card">
+        <div class="dynamic-filter-header" @onclick="ToggleFilter">
+            <MudIcon Icon="@Icons.Material.Filled.FilterList" Color="Color.Primary" />
+            <MudText Typo="Typo.h6">@L["SearchFilter"]</MudText>
+            <MudSpacer />
+            <MudIcon Icon="@(_filterOpen ? Icons.Material.Filled.ExpandLess : Icons.Material.Filled.ExpandMore)"
+                     Size="Size.Small"
+                     Color="Color.Primary" />
+        </div>
+
+        @if (_filterOpen)
+        {
+            <MudGrid Spacing="2" Class="mt-1">
+                @foreach (var field in _screen.Fields.Where(f => f.Type != "h"))
+                {
+                    <MudItem xs="12" sm="6" md="3">
+                        @if (field.Type is "l" or "rb")
+                        {
+                            <MudSelect T="string"
+                                       Value="@GetFilter(field.Id)"
+                                       ValueChanged="@(v => SetFilter(field.Id, v))"
+                                       Label="@field.Label"
+                                       Variant="Variant.Outlined"
+                                       Margin="Margin.Dense"
+                                       Clearable="true">
+                                @foreach (var option in GetOptions(field))
+                                {
+                                    <MudSelectItem Value="@option.Value">@option.Text</MudSelectItem>
+                                }
+                            </MudSelect>
+                        }
+                        else if (field.Type == "cb")
+                        {
+                            <MudCheckBox T="bool"
+                                         Value="@IsChecked(field.Id)"
+                                         ValueChanged="@(v => SetBool(field.Id, v))"
+                                         Label="@field.Label"
+                                         Color="Color.Primary" />
+                        }
+                        else
+                        {
+                            <MudTextField T="string"
+                                          Value="@GetFilter(field.Id)"
+                                          ValueChanged="@(v => SetFilter(field.Id, v))"
+                                          Label="@field.Label"
+                                          Placeholder="@Placeholder(field)"
+                                          Variant="Variant.Outlined"
+                                          Margin="Margin.Dense" />
+                        }
+                    </MudItem>
+                }
+
+                <MudItem xs="12" sm="6" md="3">
+                    <MudSelect T="string" @bind-Value="_sortColumn" Label="@L["SortBy"]" Variant="Variant.Outlined" Margin="Margin.Dense" Clearable="true">
+                        @foreach (var column in Columns)
+                        {
+                            <MudSelectItem Value="@column">@column</MudSelectItem>
+                        }
+                    </MudSelect>
+                </MudItem>
+                <MudItem xs="12" sm="6" md="3">
+                    <MudSelect T="string" @bind-Value="_sortDirection" Label="@L["Direction"]" Variant="Variant.Outlined" Margin="Margin.Dense" Clearable="true">
+                        <MudSelectItem Value="@("asc")">@L["Ascending"]</MudSelectItem>
+                        <MudSelectItem Value="@("desc")">@L["Descending"]</MudSelectItem>
+                    </MudSelect>
+                </MudItem>
+                <MudItem xs="12" md="6" Class="d-flex align-items-center gap-2">
+                    @if (_screen.HasButtonLoad == true)
+                    {
+                        <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="@(_ => ReloadAsync())">@L["Load"]</MudButton>
+                    }
+                    <MudButton Variant="Variant.Outlined" Color="Color.Default" OnClick="@(_ => ClearFiltersAsync())">@L["Clear"]</MudButton>
+                </MudItem>
+            </MudGrid>
+        }
+    </MudPaper>
+
+    <MudPaper Elevation="0" Class="dynamic-table-card">
+        <div class="dynamic-table-toolbar">
+            <MudSpacer />
+            <div class="dynamic-search">
+                <MudTextField T="string"
+                              Value="_search"
+                              ValueChanged="OnSearchChanged"
+                              Placeholder="@L["SearchData"]"
+                              Variant="Variant.Outlined"
+                              Margin="Margin.Dense"
+                              Immediate="true"
+                              Adornment="Adornment.Start"
+                              AdornmentIcon="@Icons.Material.Filled.Search" />
+            </div>
+
+            @if (_screen.HasButtonProcess == true)
+            {
+                <PermissionGate Action="PermissionAction.AddEdit">
+                    <MudButton Variant="Variant.Outlined" Color="Color.Secondary" OnClick="@(_ => ProcessAsync())">@L["Process"]</MudButton>
+                </PermissionGate>
+            }
+            @if (_screen.HasButtonGenerateTxt == true)
+            {
+                <PermissionGate Action="PermissionAction.Export">
+                    <MudButton Variant="Variant.Outlined" Color="Color.Primary" StartIcon="@Icons.Material.Filled.TextSnippet" OnClick="@(_ => ExportTxtAsync())">@L["ExportTxt"]</MudButton>
+                </PermissionGate>
+            }
+            @if (_screen.HasButtonExportExcel == true)
+            {
+                <PermissionGate Action="PermissionAction.Export">
+                    <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Download" OnClick="@(_ => QueueExportAsync())">@L["ExportExcel"]</MudButton>
+                    <MudButton Variant="Variant.Outlined" Color="Color.Primary" StartIcon="@Icons.Material.Filled.PictureAsPdf" OnClick="@(_ => QueuePdfExportAsync())">@L["ExportPdf"]</MudButton>
+                </PermissionGate>
+            }
+            @if (_screen.HasButtonAdd == true && _screen.Child?.Type == "modal")
+            {
+                <PermissionGate Action="PermissionAction.Add">
+                    <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add" OnClick="@(_ => OpenAddChildAsync())">@L["Add"]</MudButton>
+                </PermissionGate>
+            }
+            @if (_screen.HasButtonImportExcel == true)
+            {
+                <PermissionGate Action="PermissionAction.Import">
+                    @if (ExcelFilePicker.IsNativePickerSupported)
+                    {
+                        <MudButton Variant="Variant.Outlined"
+                                   Color="Color.Primary"
+                                   StartIcon="@Icons.Material.Filled.UploadFile"
+                                   Class="@("ryz-busy-button" + (_importing ? " is-busy" : string.Empty))"
+                                   Disabled="@_importing"
+                                   OnClick="@(_ => PickImportAsync())">@(_importing ? L["Importing"] : L["ImportExcel"])</MudButton>
+                    }
+                    else
+                    {
+                        <MudFileUpload T="IBrowserFile"
+                                       Accept=".xlsx"
+                                       Disabled="@_importing"
+                                       Class="import-excel-upload"
+                                       OnFilesChanged="ImportExcelAsync">
+                            <CustomContent Context="upload">
+                                <MudButton Variant="Variant.Outlined"
+                                           Color="Color.Primary"
+                                           StartIcon="@Icons.Material.Filled.UploadFile"
+                                           Class="@("ryz-busy-button" + (_importing ? " is-busy" : string.Empty))"
+                                           Disabled="@_importing"
+                                           OnClick="@(_ => upload.OpenFilePickerAsync())">
+                                    @(_importing ? L["Importing"] : L["ImportExcel"])
+                                </MudButton>
+                            </CustomContent>
+                        </MudFileUpload>
+                    }
+                </PermissionGate>
+            }
+            @if (_screen.HasButtonDelete == true)
+            {
+                <PermissionGate Action="PermissionAction.Delete">
+                    <MudButton Variant="Variant.Filled" Color="Color.Error" StartIcon="@Icons.Material.Filled.Delete" Disabled="@(_selectedRows.Count == 0)" OnClick="@(_ => DeleteSelectedAsync())">@L["Delete"]</MudButton>
+                </PermissionGate>
+            }
+        </div>
+
+        <MudTable T="Dictionary<string, object>"
+                  @ref="_table"
+                  ServerData="LoadServerData"
+                  Hover="true"
+                  Dense="true"
+                  Breakpoint="Breakpoint.Sm"
+                  Elevation="0"
+                  MultiSelection="@(_screen.HasButtonDelete == true && Access.Can(PermissionAction.Delete))"
+                  @bind-SelectedItems="_selectedRows"
+                  SelectOnRowClick="false">
+            <HeaderContent>
+                @if (ShowActions)
+                {
+                    <PermissionGate AnyOf="PermissionSets.ActionRow">
+                        <MudTh>@L["Action"]</MudTh>
+                    </PermissionGate>
+                }
+                @foreach (var column in Columns)
+                {
+                    <MudTh><MudTableSortLabel T="Dictionary<string, object>" SortLabel="@column">@column</MudTableSortLabel></MudTh>
+                }
+            </HeaderContent>
+            <RowTemplate>
+                @if (ShowActions)
+                {
+                    <PermissionGate AnyOf="PermissionSets.ActionRow">
+                        <MudTd DataLabel="@L["Action"]">
+                            @if (_screen?.Child?.Type == "url")
+                            {
+                                <PermissionGate Action="PermissionAction.ViewDetail">
+                                    <MudIconButton Icon="@Icons.Material.Filled.OpenInNew" Size="Size.Small" OnClick="@(_ => OpenUrlAction(context))" />
+                                </PermissionGate>
+                            }
+                            @if (_screen?.HasActionRow == true && _screen.Child?.Type == "modal")
+                            {
+                                <PermissionGate Action="PermissionAction.Edit">
+                                    <MudIconButton Icon="@Icons.Material.Filled.Edit" Size="Size.Small" OnClick="@(_ => OpenEditChildAsync(context))" />
+                                </PermissionGate>
+                            }
+                            @if (_screen?.HasButtonDelete == true)
+                            {
+                                <PermissionGate Action="PermissionAction.Delete">
+                                    <MudIconButton Icon="@Icons.Material.Filled.Delete" Size="Size.Small" Color="Color.Error" OnClick="@(_ => DeleteRowAsync(context))" />
+                                </PermissionGate>
+                            }
+                        </MudTd>
+                    </PermissionGate>
+                }
+                @foreach (var column in Columns)
+                {
+                    <MudTd DataLabel="@column">@Format(context.GetValueOrDefault(column))</MudTd>
+                }
+            </RowTemplate>
+            <NoRecordsContent>
+                <MudText>@L["NoData"]</MudText>
+            </NoRecordsContent>
+            <LoadingContent>
+                <MudProgressLinear Indeterminate="true" />
+            </LoadingContent>
+            <PagerContent>
+                <MudTablePager PageSizeOptions="new[] { 10, 25, 50, 100 }" RowsPerPageString="@L["RowsPerPage"]" InfoFormat="@L["PagerInfoFormat"]" AllItemsText="@L["AllItems"]" />
+            </PagerContent>
+        </MudTable>
+    </MudPaper>
+}
+
+@code {
+    [Parameter]
+    public string? ScreenId { get; set; }
+
+    private DynamicScreenDto? _screen;
+    private DynamicLoadResultDto? _result;
+    private MudTable<Dictionary<string, object>>? _table;
+    private readonly Dictionary<string, string?> _filters = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, List<DynamicOptionDto>> _options = new(StringComparer.OrdinalIgnoreCase);
+    private string? _search;
+    private string? _sortColumn;
+    private string _sortDirection = "asc";
+    private string? _error;
+    private bool _importing;
+    private bool _filterOpen = true;
+    private HashSet<Dictionary<string, object>> _selectedRows = new();
+
+    private IEnumerable<string> Columns => _result?.Columns ?? Enumerable.Empty<string>();
+    private bool ShowActions => _screen?.HasActionRow == true
+                                || _screen?.HasButtonDelete == true
+                                || _screen?.Child?.Type == "url";
+
+    protected override void OnInitialized() => L.OnChange += HandleLanguageChanged;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        await Access.EnsureLoadedAsync();
+        _screen = null;
+        _result = null;
+        _filters.Clear();
+        _options.Clear();
+        _error = null;
+
+        if (string.IsNullOrWhiteSpace(ScreenId))
+        {
+            _error = L["ScreenIdMissing"];
+            return;
+        }
+
+        _screen = await DynamicApi.GetScreenAsync(ScreenId);
+        if (_screen == null)
+        {
+            _error = L["ScreenMenuNotFoundApproved"];
+            return;
+        }
+
+        foreach (var field in _screen.Fields)
+        {
+            _filters[field.Id] = field.Type == "h" && !string.IsNullOrWhiteSpace(field.Extra)
+                ? field.Extra
+                : string.Empty;
+
+            if (field.Type == "l")
+            {
+                _options[field.Id] = await DynamicApi.GetOptionsAsync(ScreenId, field.Id);
+            }
+            else if (field.Type == "rb" && !string.IsNullOrWhiteSpace(field.Extra))
+            {
+                _options[field.Id] = field.Extra
+                    .Split(',', StringSplitOptions.RemoveEmptyEntries)
+                    .Select(item => item.Split('~', 2))
+                    .Select(parts => new DynamicOptionDto
+                    {
+                        Value = parts[0].Trim(),
+                        Text = parts.Length > 1 ? parts[1].Trim() : parts[0].Trim(),
+                    })
+                    .ToList();
+            }
+        }
+
+        if (_table != null)
+        {
+            await _table.ReloadServerData();
+        }
+    }
+
+    private async Task<TableData<Dictionary<string, object>>> LoadServerData(TableState state, CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(ScreenId))
+        {
+            return new TableData<Dictionary<string, object>>();
+        }
+
+        if (!string.IsNullOrWhiteSpace(state.SortLabel))
+        {
+            _sortColumn = state.SortLabel;
+            _sortDirection = state.SortDirection == SortDirection.Descending ? "desc" : "asc";
+        }
+
+        var response = await DynamicApi.LoadScreenAsync(ScreenId, new DynamicLoadRequestDto
+        {
+            PageNumber = state.Page + 1,
+            PageSize = state.PageSize,
+            SearchTerm = _search,
+            SortColumn = _sortColumn,
+            SortDirection = _sortDirection,
+            Filters = new Dictionary<string, string?>(_filters, StringComparer.OrdinalIgnoreCase),
+        });
+
+        if (response == null)
+        {
+            _error = L["FailedLoadScreenData"];
+            return new TableData<Dictionary<string, object>>();
+        }
+
+        _result = response;
+        _error = null;
+        if (string.IsNullOrWhiteSpace(_sortColumn) && response.Columns.Count > 0)
+        {
+            _sortColumn = response.Columns[0];
+        }
+
+        return new TableData<Dictionary<string, object>> { Items = response.Rows, TotalItems = response.TotalCount };
+    }
+
+    private async Task ReloadAsync()
+    {
+        if (_table != null)
+        {
+            await _table.ReloadServerData();
+        }
+    }
+
+    private async Task LoadAsync() => await ReloadAsync();
+
+    private void ToggleFilter() => _filterOpen = !_filterOpen;
+
+    private async Task OnSearchChanged(string? value)
+    {
+        _search = value;
+        _selectedRows.Clear();
+        await ReloadAsync();
+    }
+
+    private async Task ClearFiltersAsync()
+    {
+        foreach (var field in _screen?.Fields ?? new List<DynamicFieldDto>())
+        {
+            _filters[field.Id] = field.Type == "h" && !string.IsNullOrWhiteSpace(field.Extra)
+                ? field.Extra
+                : string.Empty;
+        }
+
+        _search = null;
+        _sortColumn = null;
+        _sortDirection = "asc";
+        _selectedRows.Clear();
+        await ReloadAsync();
+    }
+
+    private async Task QueueExportAsync()
+    {
+        var result = await ExportApi.QueueScreenAsync(ScreenId!, new DynamicLoadRequestDto
+        {
+            PageNumber = 1,
+            PageSize = 200,
+            SearchTerm = _search,
+            SortColumn = _sortColumn,
+            SortDirection = _sortDirection,
+            Filters = new Dictionary<string, string?>(_filters, StringComparer.OrdinalIgnoreCase),
+        });
+
+        Snackbar.Add(
+            result == null ? L["UnableQueueExport"] : L.Format("ExportQueued", result.FileName),
+            result == null ? Severity.Error : Severity.Success);
+    }
+
+    private async Task QueuePdfExportAsync()
+    {
+        var result = await ExportApi.QueuePdfScreenAsync(ScreenId!, new DynamicLoadRequestDto
+        {
+            PageNumber = 1,
+            PageSize = 200,
+            SearchTerm = _search,
+            SortColumn = _sortColumn,
+            SortDirection = _sortDirection,
+            Filters = new Dictionary<string, string?>(_filters, StringComparer.OrdinalIgnoreCase),
+        });
+
+        Snackbar.Add(
+            result == null ? L["UnableQueuePdfExport"] : L.Format("PdfExportQueued", result.FileName),
+            result == null ? Severity.Error : Severity.Success);
+    }
+
+    private async Task OpenAddChildAsync()
+    {
+        if (_screen?.Child?.ModalFields.Count is null or 0)
+        {
+            Snackbar.Add(L["ChildModalMetadataEmpty"], Severity.Warning);
+            return;
+        }
+
+        var parameters = new DialogParameters
+        {
+            ["ScreenId"] = ScreenId,
+            ["Fields"] = _screen.Child.ModalFields,
+        };
+        var dialog = await DialogService.ShowAsync<DynamicChildDialog>(L["AddRecord"], parameters);
+        var result = await dialog.Result;
+        if (result is { Canceled: false })
+        {
+            await ReloadAsync();
+        }
+    }
+
+    private void OpenUrlAction(Dictionary<string, object> row)
+    {
+        var child = _screen?.Child;
+        if (child?.Type != "url" || string.IsNullOrWhiteSpace(child.UrlAction))
+        {
+            return;
+        }
+
+        var ids = Regex.Matches(child.UrlActionParam ?? string.Empty, @"\[([^\]]+)\]")
+            .Select(match => match.Groups[1].Value)
+            .ToList();
+        var values = ids.Select(id => GetRowValue(row, id) ?? string.Empty).ToList();
+        var url = child.UrlAction;
+        for (var index = 0; index < values.Count; index++)
+        {
+            url = url.Replace($"{{{index}}}", Uri.EscapeDataString(values[index]), StringComparison.Ordinal);
+        }
+
+        if (!IsAllowedUrl(url))
+        {
+            Snackbar.Add(L["UrlActionInvalid"], Severity.Warning);
+            return;
+        }
+
+        TabService.OpenTab(
+            BuildUrlTabTitle(row),
+            "DynamicUrlView",
+            url,
+            new Dictionary<string, object> { ["Url"] = url });
+    }
+
+    private string BuildUrlTabTitle(Dictionary<string, object> row)
+    {
+        var ids = Regex.Matches(_screen?.Child?.UrlActionParam ?? string.Empty, @"\[([^\]]+)\]")
+            .Select(match => match.Groups[1].Value)
+            .ToList();
+        var value = ids.Count > 0 ? GetRowValue(row, ids[0]) : null;
+        return string.IsNullOrWhiteSpace(value)
+            ? _screen?.Description ?? L["LinkedPage"]
+            : $"{_screen?.Description ?? L["LinkedPage"]} — {value}";
+    }
+
+    private static bool IsAllowedUrl(string url)
+    {
+        if (url.StartsWith('/'))
+        {
+            return true;
+        }
+
+        return Uri.TryCreate(url, UriKind.Absolute, out var uri)
+               && (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps);
+    }
+
+    private async Task OpenEditChildAsync(Dictionary<string, object> row)
+    {
+        var child = _screen?.Child;
+        if (child == null || child.ModalFields.Count == 0 || string.IsNullOrWhiteSpace(ScreenId))
+        {
+            return;
+        }
+
+        var keyField = child.ModalFields[0];
+        var key = GetRowValue(row, keyField.Id);
+        if (string.IsNullOrWhiteSpace(key))
+        {
+            Snackbar.Add(L["EditKeyMissing"], Severity.Warning);
+            return;
+        }
+
+        var detail = await DynamicApi.GetChildDetailAsync(ScreenId, key);
+        if (detail == null)
+        {
+            Snackbar.Add(L["RecordNotFound"], Severity.Warning);
+            return;
+        }
+
+        var parameters = new DialogParameters
+        {
+            ["ScreenId"] = ScreenId,
+            ["Fields"] = child.ModalFields,
+            ["Row"] = detail,
+        };
+        var dialog = await DialogService.ShowAsync<DynamicChildDialog>(L["EditRecord"], parameters);
+        var result = await dialog.Result;
+        if (result is { Canceled: false })
+        {
+            await ReloadAsync();
+        }
+    }
+
+    private async Task DeleteRowAsync(Dictionary<string, object> row)
+    {
+        var parameters = new DialogParameters
+        {
+            ["Title"] = L["DeleteRecord"],
+            ["Message"] = L["DeleteThisRecord"],
+            ["ConfirmText"] = L["Delete"],
+        };
+        var dialog = await DialogService.ShowAsync<ConfirmDialog>(L["DeleteRecord"], parameters);
+        var result = await dialog.Result;
+        if (result is not { Canceled: false })
+        {
+            return;
+        }
+
+        var response = await DynamicApi.DeleteAsync(ScreenId!, new DynamicMutationRequestDto
+        {
+            Values = RowValues(row),
+        });
+        Snackbar.Add(response.Message ?? L["DeleteFailed"], response.Success ? Severity.Success : Severity.Error);
+        if (response.Success)
+        {
+            _selectedRows.Remove(row);
+        }
+
+        await ReloadAsync();
+    }
+
+    private async Task DeleteSelectedAsync()
+    {
+        if (_selectedRows.Count == 0)
+        {
+            Snackbar.Add(L["SelectAtLeastOneRecord"], Severity.Warning);
+            return;
+        }
+
+        var parameters = new DialogParameters
+        {
+            ["Title"] = L["DeleteSelectedRecords"],
+            ["Message"] = L.Format("DeleteSelectedRecordsConfirm", _selectedRows.Count),
+            ["ConfirmText"] = L["Delete"],
+        };
+        var dialog = await DialogService.ShowAsync<ConfirmDialog>(L["DeleteSelectedRecords"], parameters);
+        var result = await dialog.Result;
+        if (result is not { Canceled: false })
+        {
+            return;
+        }
+
+        var deleted = 0;
+        foreach (var row in _selectedRows.ToList())
+        {
+            var response = await DynamicApi.DeleteAsync(ScreenId!, new DynamicMutationRequestDto
+            {
+                Values = RowValues(row),
+            });
+            if (response.Success)
+            {
+                deleted++;
+            }
+        }
+
+        _selectedRows.Clear();
+        Snackbar.Add(L.Format("RecordsDeleted", deleted), deleted > 0 ? Severity.Success : Severity.Error);
+        await ReloadAsync();
+    }
+
+    private async Task ProcessAsync()
+    {
+        if (_selectedRows.Count > 0)
+        {
+            var processed = 0;
+            foreach (var row in _selectedRows)
+            {
+                var response = await DynamicApi.ProcessAsync(ScreenId!, new DynamicMutationRequestDto
+                {
+                    Values = RowValues(row),
+                });
+                if (response.Success)
+                {
+                    processed++;
+                }
+            }
+
+            Snackbar.Add(L.Format("RecordsProcessed", processed), processed > 0 ? Severity.Success : Severity.Error);
+            await ReloadAsync();
+            return;
+        }
+
+        var bulkResponse = await DynamicApi.ProcessAsync(ScreenId!, new DynamicMutationRequestDto
+        {
+            Values = new Dictionary<string, string?>(_filters, StringComparer.OrdinalIgnoreCase),
+        });
+        Snackbar.Add(bulkResponse.Message ?? L["ProcessCompleted"], bulkResponse.Success ? Severity.Success : Severity.Error);
+        await ReloadAsync();
+    }
+
+    private static Dictionary<string, string?> RowValues(Dictionary<string, object> row)
+        => row.ToDictionary(e => e.Key, e => (string?)ToText(e.Value), StringComparer.OrdinalIgnoreCase);
+
+    private async Task PickImportAsync()
+    {
+        if (_importing)
+        {
+            return;
+        }
+
+        var picked = await ExcelFilePicker.PickAsync();
+        if (picked == null)
+        {
+            return;
+        }
+
+        if (picked.Content.Length == 0)
+        {
+            Snackbar.Add(L["OnlyXlsx10MbSupported"], Severity.Warning);
+            return;
+        }
+
+        using var stream = new MemoryStream(picked.Content);
+        await ImportExcelStreamAsync(picked.FileName, stream);
+    }
+
+    private async Task ImportExcelAsync(InputFileChangeEventArgs args)
+    {
+        var file = args.File;
+        if (file == null)
+        {
+            return;
+        }
+
+        if (!file.Name.EndsWith(".xlsx", StringComparison.OrdinalIgnoreCase))
+        {
+            Snackbar.Add(L["OnlyXlsxSupported"], Severity.Warning);
+            return;
+        }
+
+        if (file.Size > 10 * 1024 * 1024)
+        {
+            Snackbar.Add(L["ExcelExceeds10Mb"], Severity.Warning);
+            return;
+        }
+
+        using var stream = file.OpenReadStream(10 * 1024 * 1024);
+        await ImportExcelStreamAsync(file.Name, stream);
+    }
+
+    private async Task ImportExcelStreamAsync(string fileName, Stream stream)
+    {
+        if (_importing)
+        {
+            return;
+        }
+
+        _importing = true;
+        try
+        {
+            var response = await DynamicApi.ImportExcelAsync(ScreenId!, stream, fileName);
+            Snackbar.Add(response.Message ?? L["ImportCompleted"], response.Success ? Severity.Success : Severity.Error);
+            if (response.Success)
+            {
+                await ReloadAsync();
+            }
+        }
+        finally
+        {
+            _importing = false;
+        }
+    }
+
+    private async Task ExportTxtAsync()
+    {
+        if (string.IsNullOrWhiteSpace(DynamicApi.ApiBaseAddress) || string.IsNullOrWhiteSpace(ScreenId))
+        {
+            return;
+        }
+
+        var token = await TokenStorage.GetAccessTokenAsync();
+        var query = new List<string>
+        {
+            $"access_token={Uri.EscapeDataString(token ?? string.Empty)}",
+            $"searchTerm={Uri.EscapeDataString(_search ?? string.Empty)}",
+            $"sortColumn={Uri.EscapeDataString(_sortColumn ?? string.Empty)}",
+            $"sortDirection={Uri.EscapeDataString(_sortDirection)}",
+        };
+        Navigation.NavigateTo(
+            $"{DynamicApi.ApiBaseAddress}/api/dynamic/screen/{Uri.EscapeDataString(ScreenId)}/export-txt?{string.Join("&", query)}",
+            forceLoad: true);
+    }
+
+    private static string? GetRowValue(Dictionary<string, object> row, string field)
+        => row.FirstOrDefault(e => Normalize(e.Key) == Normalize(field)).Value is { } value
+            ? ToText(value)
+            : null;
+
+    private static string Normalize(string value) => value.Replace("_", string.Empty).ToLowerInvariant();
+
+    private static string ToText(object? value) => value switch
+    {
+        null => string.Empty,
+        JsonElement element => element.ValueKind == JsonValueKind.String ? element.GetString() ?? string.Empty : element.ToString(),
+        bool boolean => boolean ? "1" : "0",
+        _ => Convert.ToString(value) ?? string.Empty,
+    };
+    private string? GetFilter(string id) => _filters.GetValueOrDefault(id);
+
+    private void SetFilter(string id, string? value) => _filters[id] = value ?? string.Empty;
+
+    private void SetBool(string id, bool value) => _filters[id] = value ? "1" : "0";
+
+    private bool IsChecked(string id)
+    {
+        var value = _filters.GetValueOrDefault(id);
+        return value == "1" || string.Equals(value, "true", StringComparison.OrdinalIgnoreCase);
+    }
+
+    private IEnumerable<DynamicOptionDto> GetOptions(DynamicFieldDto field)
+        => _options.GetValueOrDefault(field.Id) ?? Enumerable.Empty<DynamicOptionDto>();
+
+    private static string? Placeholder(DynamicFieldDto field) => field.Type switch
+    {
+        "d" => "yyyy-MM-dd",
+        "dm" => "yyyy-MM",
+        "n" or "f" => "0",
+        _ => null,
+    };
+
+    private string Format(object? value) => value switch
+    {
+        null => string.Empty,
+        bool boolean => boolean ? L["Yes"] : L["No"],
+        JsonElement element => element.ValueKind switch
+        {
+            JsonValueKind.String => element.GetString() ?? string.Empty,
+            JsonValueKind.Null => string.Empty,
+            _ => element.ToString(),
+        },
+        _ => Convert.ToString(value) ?? string.Empty,
+    };
+
+    private void HandleLanguageChanged() => InvokeAsync(StateHasChanged);
+
+    public void Dispose() => L.OnChange -= HandleLanguageChanged;
+}

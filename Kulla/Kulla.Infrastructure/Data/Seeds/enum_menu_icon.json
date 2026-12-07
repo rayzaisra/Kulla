@@ -1,0 +1,837 @@
+[
+  {
+    "menu_icon_code": "AcUnit",
+    "menu_icon_name": "AC Unit",
+    "menu_icon_name_alternate": null
+  },
+  {
+    "menu_icon_code": "AccessTime",
+    "menu_icon_name": "Access Time",
+    "menu_icon_name_alternate": null
+  },
+  {
+    "menu_icon_code": "AccountBalance",
+    "menu_icon_name": "Account Balance",
+    "menu_icon_name_alternate": null
+  },
+  {
+    "menu_icon_code": "Add",
+    "menu_icon_name": "Add",
+    "menu_icon_name_alternate": null
+  },
+  {
+    "menu_icon_code": "AddBox",
+    "menu_icon_name": "Add Box",
+    "menu_icon_name_alternate": null
+  },
+  {
+    "menu_icon_code": "AddCircle",
+    "menu_icon_name": "Add Circle",
+    "menu_icon_name_alternate": null
+  },
+  {
+    "menu_icon_code": "AddModerator",
+    "menu_icon_name": "Add Moderator",
+    "menu_icon_name_alternate": null
+  },
+  {
+    "menu_icon_code": "AddRoad",
+    "menu_icon_name": "Add Road",
+    "menu_icon_name_alternate": null
+  },
+  {
+    "menu_icon_code": "AdminPanelSettings",
+    "menu_icon_name": "Admin Panel Settings",
+    "menu_icon_name_alternate": null
+  },
+  {
+    "menu_icon_code": "Anchor",
+    "menu_icon_name": "Anchor",
+    "menu_icon_name_alternate": null
+  },
+  {
+    "menu_icon_code": "AreaChart",
+    "menu_icon_name": "Area Chart",
+    "menu_icon_name_alternate": null
+  },
+  {
+    "menu_icon_code": "ArrowBack",
+    "menu_icon_name": "Arrow Back",
+    "menu_icon_name_alternate": null
+  },
+  {
+    "menu_icon_code": "ArrowDownward",
+    "menu_icon_name": "Arrow Downward",
+    "menu_icon_name_alternate": null
+  },
+  {
+    "menu_icon_code": "ArrowDropDown",
+    "menu_icon_name": "Arrow Drop Down",
+    "menu_icon_name_alternate": null
+  },
+  {
+    "menu_icon_code": "ArrowDropUp",
+    "menu_icon_name": "Arrow Drop Up",
+    "menu_icon_name_alternate": null
+  },
+  {
+    "menu_icon_code": "ArrowForward",
+    "menu_icon_name": "Arrow Forward",
+    "menu_icon_name_alternate": null
+  },
+  {
+    "menu_icon_code": "ArrowLeft",
+    "menu_icon_name": "Arrow Left",
+    "menu_icon_name_alternate": null
+  },
+  {
+    "menu_icon_code": "ArrowRight",
+    "menu_icon_name": "Arrow Right",
+    "menu_icon_name_alternate": null
+  },
+  {
+    "menu_icon_code": "ArrowUpward",
+    "menu_icon_name": "Arrow Upward",
+    "menu_icon_name_alternate": null
+  },
+  {
+    "menu_icon_code": "Assignment",
+    "menu_icon_name": "Assignment",
+    "menu_icon_name_alternate": null
+  },
+  {
+    "menu_icon_code": "AttachMoney",
+    "menu_icon_name": "Attach Money",
+    "menu_icon_name_alternate": null
+  },
+  {
+    "menu_icon_code": "AudioFile",
+    "menu_icon_name": "Audio File",
+    "menu_icon_name_alternate": null
+  },
+  {
+    "menu_icon_code": "Badge",
+    "menu_icon_name": "Badge",
+    "menu_icon_name_alternate": null
+  },
+  {
+    "menu_icon_code": "BarChart",
+    "menu_icon_name": "Bar Chart",
+    "menu_icon_name_alternate": null
+  },
+  {
+    "menu_icon_code": "Bolt",
+    "menu_icon_name": "Bolt",
+    "menu_icon_name_alternate": null
+  },
+  {
+    "menu_icon_code": "Book",
+    "menu_icon_name": "Book",
+    "menu_icon_name_alternate": null
+  },
+  {
+    "menu_icon_code": "Bookmark",
+    "menu_icon_name": "Bookmark",
+    "menu_icon_name_alternate": null
+  },
+  {
+    "menu_icon_code": "Business",
+    "menu_icon_name": "Business",
+    "menu_icon_name_alternate": null
+  },
+  {
+    "menu_icon_code": "Calculate",
+    "menu_icon_name": "Calculate",
+    "menu_icon_name_alternate": null
+  },
+  {
+    "menu_icon_code": "CalendarToday",
+    "menu_icon_name": "Calendar Today",
+    "menu_icon_name_alternate": null
+  },
+  {
+    "menu_icon_code": "Camera",
+    "menu_icon_name": "Camera",
+    "menu_icon_name_alternate": null
+  },
+  {
+    "menu_icon_code": "Cancel",
+    "menu_icon_name": "Cancel",
+    "menu_icon_name_alternate": null
+  },
+  {
+    "menu_icon_code": "Check",
+    "menu_icon_name": "Check",
+    "menu_icon_name_alternate": null
+  },
+  {
+    "menu_icon_code": "CheckBox",
+    "menu_icon_name": "Check Box",
+    "menu_icon_name_alternate": null
+  },
+  {
+    "menu_icon_code": "CheckCircle",
+    "menu_icon_name": "Check Circle",
+    "menu_icon_name_alternate": null
+  },
+  {
+    "menu_icon_code": "Checklist",
+    "menu_icon_name": "Checklist",
+    "menu_icon_name_alternate": null
+  },
+  {
+    "menu_icon_code": "ChevronLeft",
+    "menu_icon_name": "Chevron Left",
+    "menu_icon_name_alternate": null
+  },
+  {
+    "menu_icon_code": "ChevronRight",
+    "menu_icon_name": "Chevron Right",
+    "menu_icon_name_alternate": null
+  },
+  {
+    "menu_icon_code": "Circle",
+    "menu_icon_name": "Circle",
+    "menu_icon_name_alternate": null
+  },
+  {
+    "menu_icon_code": "Close",
+    "menu_icon_name": "Close",
+    "menu_icon_name_alternate": null
+  },
+  {
+    "menu_icon_code": "Cloud",
+    "menu_icon_name": "Cloud",
+    "menu_icon_name_alternate": null
+  },
+  {
+    "menu_icon_code": "CloudDownload",
+    "menu_icon_name": "Cloud Download",
+    "menu_icon_name_alternate": null
+  },
+  {
+    "menu_icon_code": "CloudUpload",
+    "menu_icon_name": "Cloud Upload",
+    "menu_icon_name_alternate": null
+  },
+  {
+    "menu_icon_code": "Coffee",
+    "menu_icon_name": "Coffee",
+    "menu_icon_name_alternate": null
+  },
+  {
+    "menu_icon_code": "Comment",
+    "menu_icon_name": "Comment",
+    "menu_icon_name_alternate": null
+  },
+  {
+    "menu_icon_code": "ContactMail",
+    "menu_icon_name": "Contact Mail",
+    "menu_icon_name_alternate": null
+  },
+  {
+    "menu_icon_code": "Contacts",
+    "menu_icon_name": "Contacts",
+    "menu_icon_name_alternate": null
+  },
+  {
+    "menu_icon_code": "ContentPaste",
+    "menu_icon_name": "Content Paste",
+    "menu_icon_name_alternate": null
+  },
+  {
+    "menu_icon_code": "CurrencyBitcoin",
+    "menu_icon_name": "Currency Bitcoin",
+    "menu_icon_name_alternate": null
+  },
+  {
+    "menu_icon_code": "CurrencyPound",
+    "menu_icon_name": "Currency Pound",
+    "menu_icon_name_alternate": null
+  },
+  {
+    "menu_icon_code": "CurrencyRupee",
+    "menu_icon_name": "Currency Rupee",
+    "menu_icon_name_alternate": null
+  },
+  {
+    "menu_icon_code": "CurrencyYen",
+    "menu_icon_name": "Currency Yen",
+    "menu_icon_name_alternate": null
+  },
+  {
+    "menu_icon_code": "CurrencyYuan",
+    "menu_icon_name": "Currency Yuan",
+    "menu_icon_name_alternate": null
+  },
+  {
+    "menu_icon_code": "Dashboard",
+    "menu_icon_name": "Dashboard",
+    "menu_icon_name_alternate": null
+  },
+  {
+    "menu_icon_code": "Description",
+    "menu_icon_name": "Description",
+    "menu_icon_name_alternate": null
+  },
+  {
+    "menu_icon_code": "DesktopWindows",
+    "menu_icon_name": "Desktop Windows",
+    "menu_icon_name_alternate": null
+  },
+  {
+    "menu_icon_code": "DirectionsBike",
+    "menu_icon_name": "Directions Bike",
+    "menu_icon_name_alternate": null
+  },
+  {
+    "menu_icon_code": "DirectionsBoat",
+    "menu_icon_name": "Directions Boat",
+    "menu_icon_name_alternate": null
+  },
+  {
+    "menu_icon_code": "DirectionsBus",
+    "menu_icon_name": "Directions Bus",
+    "menu_icon_name_alternate": null
+  },
+  {
+    "menu_icon_code": "DirectionsCar",
+    "menu_icon_name": "Directions Car",
+    "menu_icon_name_alternate": null
+  },
+  {
+    "menu_icon_code": "Dns",
+    "menu_icon_name": "DNS",
+    "menu_icon_name_alternate": null
+  },
+  {
+    "menu_icon_code": "Download",
+    "menu_icon_name": "Download",
+    "menu_icon_name_alternate": null
+  },
+  {
+    "menu_icon_code": "Edit",
+    "menu_icon_name": "Edit",
+    "menu_icon_name_alternate": null
+  },
+  {
+    "menu_icon_code": "Email",
+    "menu_icon_name": "Email",
+    "menu_icon_name_alternate": null
+  },
+  {
+    "menu_icon_code": "EmojiPeople",
+    "menu_icon_name": "Emoji People",
+    "menu_icon_name_alternate": null
+  },
+  {
+    "menu_icon_code": "Euro",
+    "menu_icon_name": "Euro",
+    "menu_icon_name_alternate": null
+  },
+  {
+    "menu_icon_code": "ExpandLess",
+    "menu_icon_name": "Expand Less",
+    "menu_icon_name_alternate": null
+  },
+  {
+    "menu_icon_code": "ExpandMore",
+    "menu_icon_name": "Expand More",
+    "menu_icon_name_alternate": null
+  },
+  {
+    "menu_icon_code": "Explore",
+    "menu_icon_name": "Explore",
+    "menu_icon_name_alternate": null
+  },
+  {
+    "menu_icon_code": "FileCopy",
+    "menu_icon_name": "File Copy",
+    "menu_icon_name_alternate": null
+  },
+  {
+    "menu_icon_code": "FilterList",
+    "menu_icon_name": "Filter List",
+    "menu_icon_name_alternate": null
+  },
+  {
+    "menu_icon_code": "Flag",
+    "menu_icon_name": "Flag",
+    "menu_icon_name_alternate": null
+  },
+  {
+    "menu_icon_code": "Folder",
+    "menu_icon_name": "Folder",
+    "menu_icon_name_alternate": null
+  },
+  {
+    "menu_icon_code": "FolderOpen",
+    "menu_icon_name": "Folder Open",
+    "menu_icon_name_alternate": null
+  },
+  {
+    "menu_icon_code": "FormatListBulleted",
+    "menu_icon_name": "Format List Bulleted",
+    "menu_icon_name_alternate": null
+  },
+  {
+    "menu_icon_code": "FormatListNumbered",
+    "menu_icon_name": "Format List Numbered",
+    "menu_icon_name_alternate": null
+  },
+  {
+    "menu_icon_code": "Forum",
+    "menu_icon_name": "Forum",
+    "menu_icon_name_alternate": null
+  },
+  {
+    "menu_icon_code": "GppGood",
+    "menu_icon_name": "GPP Good",
+    "menu_icon_name_alternate": null
+  },
+  {
+    "menu_icon_code": "GroupWork",
+    "menu_icon_name": "Group Work",
+    "menu_icon_name_alternate": null
+  },
+  {
+    "menu_icon_code": "Groups",
+    "menu_icon_name": "Groups",
+    "menu_icon_name_alternate": null
+  },
+  {
+    "menu_icon_code": "Hail",
+    "menu_icon_name": "Hail",
+    "menu_icon_name_alternate": null
+  },
+  {
+    "menu_icon_code": "Headphones",
+    "menu_icon_name": "Headphones",
+    "menu_icon_name_alternate": null
+  },
+  {
+    "menu_icon_code": "Home",
+    "menu_icon_name": "Home",
+    "menu_icon_name_alternate": null
+  },
+  {
+    "menu_icon_code": "IndeterminateCheckBox",
+    "menu_icon_name": "Indeterminate Check Box",
+    "menu_icon_name_alternate": null
+  },
+  {
+    "menu_icon_code": "InsertComment",
+    "menu_icon_name": "Insert Comment",
+    "menu_icon_name_alternate": null
+  },
+  {
+    "menu_icon_code": "InsertDriveFile",
+    "menu_icon_name": "Insert Drive File",
+    "menu_icon_name_alternate": null
+  },
+  {
+    "menu_icon_code": "Key",
+    "menu_icon_name": "Key",
+    "menu_icon_name_alternate": null
+  },
+  {
+    "menu_icon_code": "Label",
+    "menu_icon_name": "Label",
+    "menu_icon_name_alternate": null
+  },
+  {
+    "menu_icon_code": "Laptop",
+    "menu_icon_name": "Laptop",
+    "menu_icon_name_alternate": null
+  },
+  {
+    "menu_icon_code": "Lightbulb",
+    "menu_icon_name": "Lightbulb",
+    "menu_icon_name_alternate": null
+  },
+  {
+    "menu_icon_code": "List",
+    "menu_icon_name": "List",
+    "menu_icon_name_alternate": null
+  },
+  {
+    "menu_icon_code": "ListAlt",
+    "menu_icon_name": "List Alt",
+    "menu_icon_name_alternate": null
+  },
+  {
+    "menu_icon_code": "LocalDrink",
+    "menu_icon_name": "Local Drink",
+    "menu_icon_name_alternate": null
+  },
+  {
+    "menu_icon_code": "LocalShipping",
+    "menu_icon_name": "Local Shipping",
+    "menu_icon_name_alternate": null
+  },
+  {
+    "menu_icon_code": "LocalTaxi",
+    "menu_icon_name": "Local Taxi",
+    "menu_icon_name_alternate": null
+  },
+  {
+    "menu_icon_code": "LocationOn",
+    "menu_icon_name": "Location On",
+    "menu_icon_name_alternate": null
+  },
+  {
+    "menu_icon_code": "Lock",
+    "menu_icon_name": "Lock",
+    "menu_icon_name_alternate": null
+  },
+  {
+    "menu_icon_code": "LockOpen",
+    "menu_icon_name": "Lock Open",
+    "menu_icon_name_alternate": null
+  },
+  {
+    "menu_icon_code": "Mail",
+    "menu_icon_name": "Mail",
+    "menu_icon_name_alternate": null
+  },
+  {
+    "menu_icon_code": "Map",
+    "menu_icon_name": "Map",
+    "menu_icon_name_alternate": null
+  },
+  {
+    "menu_icon_code": "MarkEmailRead",
+    "menu_icon_name": "Mark Email Read",
+    "menu_icon_name_alternate": null
+  },
+  {
+    "menu_icon_code": "MedicalServices",
+    "menu_icon_name": "Medical Services",
+    "menu_icon_name_alternate": null
+  },
+  {
+    "menu_icon_code": "Menu",
+    "menu_icon_name": "Menu",
+    "menu_icon_name_alternate": null
+  },
+  {
+    "menu_icon_code": "MenuBook",
+    "menu_icon_name": "Menu Book",
+    "menu_icon_name_alternate": null
+  },
+  {
+    "menu_icon_code": "Mic",
+    "menu_icon_name": "Mic",
+    "menu_icon_name_alternate": null
+  },
+  {
+    "menu_icon_code": "MicOff",
+    "menu_icon_name": "Mic Off",
+    "menu_icon_name_alternate": null
+  },
+  {
+    "menu_icon_code": "Money",
+    "menu_icon_name": "Money",
+    "menu_icon_name_alternate": null
+  },
+  {
+    "menu_icon_code": "MoreHoriz",
+    "menu_icon_name": "More Horiz",
+    "menu_icon_name_alternate": null
+  },
+  {
+    "menu_icon_code": "MoreVert",
+    "menu_icon_name": "More Vert",
+    "menu_icon_name_alternate": null
+  },
+  {
+    "menu_icon_code": "MusicNote",
+    "menu_icon_name": "Music Note",
+    "menu_icon_name_alternate": null
+  },
+  {
+    "menu_icon_code": "Newspaper",
+    "menu_icon_name": "Newspaper",
+    "menu_icon_name_alternate": null
+  },
+  {
+    "menu_icon_code": "Notifications",
+    "menu_icon_name": "Notifications",
+    "menu_icon_name_alternate": null
+  },
+  {
+    "menu_icon_code": "NotificationsOff",
+    "menu_icon_name": "Notifications Off",
+    "menu_icon_name_alternate": null
+  },
+  {
+    "menu_icon_code": "Paid",
+    "menu_icon_name": "Paid",
+    "menu_icon_name_alternate": null
+  },
+  {
+    "menu_icon_code": "Payment",
+    "menu_icon_name": "Payment",
+    "menu_icon_name_alternate": null
+  },
+  {
+    "menu_icon_code": "People",
+    "menu_icon_name": "People",
+    "menu_icon_name_alternate": null
+  },
+  {
+    "menu_icon_code": "Person",
+    "menu_icon_name": "Person",
+    "menu_icon_name_alternate": null
+  },
+  {
+    "menu_icon_code": "PersonAdd",
+    "menu_icon_name": "Person Add",
+    "menu_icon_name_alternate": null
+  },
+  {
+    "menu_icon_code": "PersonRemove",
+    "menu_icon_name": "Person Remove",
+    "menu_icon_name_alternate": null
+  },
+  {
+    "menu_icon_code": "Phone",
+    "menu_icon_name": "Phone",
+    "menu_icon_name_alternate": null
+  },
+  {
+    "menu_icon_code": "PhoneAndroid",
+    "menu_icon_name": "Phone Android",
+    "menu_icon_name_alternate": null
+  },
+  {
+    "menu_icon_code": "PhotoCamera",
+    "menu_icon_name": "Photo Camera",
+    "menu_icon_name_alternate": null
+  },
+  {
+    "menu_icon_code": "PictureAsPdf",
+    "menu_icon_name": "Picture As PDF",
+    "menu_icon_name_alternate": null
+  },
+  {
+    "menu_icon_code": "PieChart",
+    "menu_icon_name": "Pie Chart",
+    "menu_icon_name_alternate": null
+  },
+  {
+    "menu_icon_code": "PinDrop",
+    "menu_icon_name": "Pin Drop",
+    "menu_icon_name_alternate": null
+  },
+  {
+    "menu_icon_code": "Podcasts",
+    "menu_icon_name": "Podcasts",
+    "menu_icon_name_alternate": null
+  },
+  {
+    "menu_icon_code": "Print",
+    "menu_icon_name": "Print",
+    "menu_icon_name_alternate": null
+  },
+  {
+    "menu_icon_code": "Refresh",
+    "menu_icon_name": "Refresh",
+    "menu_icon_name_alternate": null
+  },
+  {
+    "menu_icon_code": "Remove",
+    "menu_icon_name": "Remove",
+    "menu_icon_name_alternate": null
+  },
+  {
+    "menu_icon_code": "RemoveCircle",
+    "menu_icon_name": "Remove Circle",
+    "menu_icon_name_alternate": null
+  },
+  {
+    "menu_icon_code": "Repeat",
+    "menu_icon_name": "Repeat",
+    "menu_icon_name_alternate": null
+  },
+  {
+    "menu_icon_code": "Report",
+    "menu_icon_name": "Report",
+    "menu_icon_name_alternate": null
+  },
+  {
+    "menu_icon_code": "Restaurant",
+    "menu_icon_name": "Restaurant",
+    "menu_icon_name_alternate": null
+  },
+  {
+    "menu_icon_code": "RocketLaunch",
+    "menu_icon_name": "Rocket Launch",
+    "menu_icon_name_alternate": null
+  },
+  {
+    "menu_icon_code": "Science",
+    "menu_icon_name": "Science",
+    "menu_icon_name_alternate": null
+  },
+  {
+    "menu_icon_code": "Search",
+    "menu_icon_name": "Search",
+    "menu_icon_name_alternate": null
+  },
+  {
+    "menu_icon_code": "Send",
+    "menu_icon_name": "Send",
+    "menu_icon_name_alternate": null
+  },
+  {
+    "menu_icon_code": "Settings",
+    "menu_icon_name": "Settings",
+    "menu_icon_name_alternate": null
+  },
+  {
+    "menu_icon_code": "SettingsApplications",
+    "menu_icon_name": "Settings Applications",
+    "menu_icon_name_alternate": null
+  },
+  {
+    "menu_icon_code": "SettingsSystemDaydream",
+    "menu_icon_name": "Settings System Daydream",
+    "menu_icon_name_alternate": null
+  },
+  {
+    "menu_icon_code": "Shield",
+    "menu_icon_name": "Shield",
+    "menu_icon_name_alternate": null
+  },
+  {
+    "menu_icon_code": "ShowChart",
+    "menu_icon_name": "Show Chart",
+    "menu_icon_name_alternate": null
+  },
+  {
+    "menu_icon_code": "Signpost",
+    "menu_icon_name": "Signpost",
+    "menu_icon_name_alternate": null
+  },
+  {
+    "menu_icon_code": "Sort",
+    "menu_icon_name": "Sort",
+    "menu_icon_name_alternate": null
+  },
+  {
+    "menu_icon_code": "Speed",
+    "menu_icon_name": "Speed",
+    "menu_icon_name_alternate": null
+  },
+  {
+    "menu_icon_code": "SportsBar",
+    "menu_icon_name": "Sports Bar",
+    "menu_icon_name_alternate": null
+  },
+  {
+    "menu_icon_code": "SportsScore",
+    "menu_icon_name": "Sports Score",
+    "menu_icon_name_alternate": null
+  },
+  {
+    "menu_icon_code": "Star",
+    "menu_icon_name": "Star",
+    "menu_icon_name_alternate": null
+  },
+  {
+    "menu_icon_code": "Storage",
+    "menu_icon_name": "Storage",
+    "menu_icon_name_alternate": null
+  },
+  {
+    "menu_icon_code": "Streetview",
+    "menu_icon_name": "Street View",
+    "menu_icon_name_alternate": null
+  },
+  {
+    "menu_icon_code": "SupervisedUserCircle",
+    "menu_icon_name": "Supervised User Circle",
+    "menu_icon_name_alternate": null
+  },
+  {
+    "menu_icon_code": "Support",
+    "menu_icon_name": "Support",
+    "menu_icon_name_alternate": null
+  },
+  {
+    "menu_icon_code": "SwapHoriz",
+    "menu_icon_name": "Swap Horiz",
+    "menu_icon_name_alternate": null
+  },
+  {
+    "menu_icon_code": "SystemUpdateAlt",
+    "menu_icon_name": "System Update Alt",
+    "menu_icon_name_alternate": null
+  },
+  {
+    "menu_icon_code": "Tablet",
+    "menu_icon_name": "Tablet",
+    "menu_icon_name_alternate": null
+  },
+  {
+    "menu_icon_code": "TheaterComedy",
+    "menu_icon_name": "Theater Comedy",
+    "menu_icon_name_alternate": null
+  },
+  {
+    "menu_icon_code": "ThumbDown",
+    "menu_icon_name": "Thumb Down",
+    "menu_icon_name_alternate": null
+  },
+  {
+    "menu_icon_code": "ThumbUp",
+    "menu_icon_name": "Thumb Up",
+    "menu_icon_name_alternate": null
+  },
+  {
+    "menu_icon_code": "Tune",
+    "menu_icon_name": "Tune",
+    "menu_icon_name_alternate": null
+  },
+  {
+    "menu_icon_code": "TwoWheeler",
+    "menu_icon_name": "Two Wheeler",
+    "menu_icon_name_alternate": null
+  },
+  {
+    "menu_icon_code": "Umbrella",
+    "menu_icon_name": "Umbrella",
+    "menu_icon_name_alternate": null
+  },
+  {
+    "menu_icon_code": "Upload",
+    "menu_icon_name": "Upload",
+    "menu_icon_name_alternate": null
+  },
+  {
+    "menu_icon_code": "VideoFile",
+    "menu_icon_name": "Video File",
+    "menu_icon_name_alternate": null
+  },
+  {
+    "menu_icon_code": "Videocam",
+    "menu_icon_name": "Video Cam",
+    "menu_icon_name_alternate": null
+  },
+  {
+    "menu_icon_code": "Work",
+    "menu_icon_name": "Work",
+    "menu_icon_name_alternate": null
+  },
+  {
+    "menu_icon_code": "ZoomIn",
+    "menu_icon_name": "Zoom In",
+    "menu_icon_name_alternate": null
+  },
+  {
+    "menu_icon_code": "ZoomOut",
+    "menu_icon_name": "Zoom Out",
+    "menu_icon_name_alternate": null
+  }
+]

@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="RyzCore is an enterprise coding framework built from long experience in enterprise application development. Proven core patterns cut development time and help teams move straight to business needs." />
+    <meta name="theme-color" content="#004481" />
+    <meta property="og:title" content="Kulla - RyzCore Workspace" />
+    <meta property="og:description" content="Proven enterprise patterns for faster delivery. Build business, not plumbing." />
+    <meta property="og:type" content="website" />
+    <title>Kulla</title>
+    <base href="/" />
+    <script>
+        (function () {
+            var allowed = ["default", "fintech", "monochrome", "creative", "wellness"];
+            var palette = "__THEME_PALETTE__";
+            var style = "__THEME_STYLE__";
+            var mode = "light";
+            var language = "en";
+            var repeat = false;
+            try {
+                var saved = localStorage.getItem("enterprise-ui-palette");
+                if (saved) palette = saved;
+                var savedStyle = localStorage.getItem("enterprise-ui-style");
+                if (savedStyle) style = savedStyle;
+                var savedMode = localStorage.getItem("enterprise-ui-theme-mode");
+                if (savedMode) mode = savedMode;
+                var savedLanguage = localStorage.getItem("enterprise-ui-language");
+                if (savedLanguage) language = savedLanguage;
+                repeat = sessionStorage.getItem("ryz-boot-seen") === "1";
+                sessionStorage.setItem("ryz-boot-seen", "1");
+            } catch (e) { }
+            if (allowed.indexOf(palette) < 0) palette = "default";
+            if (style !== "default" && style !== "neo") style = "default";
+            if (language !== "id" && language !== "en") language = "en";
+            document.documentElement.setAttribute("data-palette", palette);
+            document.documentElement.setAttribute("data-style", style);
+            document.documentElement.setAttribute("data-theme-mode", mode);
+            document.documentElement.setAttribute("data-language", language);
+            document.documentElement.setAttribute("lang", language);
+            if (repeat) document.documentElement.classList.add("ryz-boot-repeat");
+        })();
+    </script>
+    <link rel="preload" id="webassembly" />
+    <link rel="stylesheet" href="lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="_content/MudBlazor/MudBlazor.min.css" />
+    <link rel="stylesheet" href="_content/Kulla.Shared/css/app.css" />
+    <link rel="stylesheet" href="css/app.css" />
+    <link rel="icon" type="image/png" href="favicon.png" />
+    <script type="importmap"></script>
+</head>
+
+<body>
+    <div class="ryz-boot" data-ryz-boot role="status" aria-live="polite">
+        <div class="ryz-boot-card">
+            <img src="images/branding/app-logo.png" alt="" />
+            <div class="ryz-boot-brand">Kulla</div>
+            <div class="ryz-boot-kicker">Enterprise Coding Framework</div>
+            <div class="ryz-boot-stage" data-i18n-en="Loading proven patterns" data-i18n-id="Memuat pola terbukti">Loading proven patterns</div>
+            <div class="ryz-boot-track">
+                <div class="ryz-boot-bar" data-ryz-boot-bar></div>
+            </div>
+            <div class="ryz-boot-text"></div>
+        </div>
+    </div>
+
+    <div id="app"></div>
+
+    <div id="blazor-error-ui">
+        An unhandled error has occurred.
+        <a href="." class="reload">Reload</a>
+        <span class="dismiss">🗙</span>
+    </div>
+
+    <script src="_content/MudBlazor/MudBlazor.min.js"></script>
+    <script src="_framework/blazor.webassembly#[.{fingerprint}].js"></script>
+    <script>
+        (function () {
+            var lang = document.documentElement.getAttribute("data-language") || "en";
+            var nodes = document.querySelectorAll("[data-i18n-en]");
+            for (var i = 0; i < nodes.length; i++) {
+                var node = nodes[i];
+                var text = lang === "id" ? node.getAttribute("data-i18n-id") : node.getAttribute("data-i18n-en");
+                if (text) node.textContent = text;
+            }
+        })();
+        window.ryzBootReady = function () {
+            var root = document.documentElement;
+            if (root.classList.contains("ryz-boot-ready")) {
+                return;
+            }
+            root.classList.add("ryz-boot-ready");
+            window.setTimeout(function () {
+                var boot = document.querySelector("[data-ryz-boot]");
+                if (boot) {
+                    boot.remove();
+                }
+            }, 650);
+        };
+        window.setTimeout(function () {
+            if (window.ryzBootReady) {
+                window.ryzBootReady();
+            }
+        }, 12000);
+        window.ryzSessionIdleModule = (window.ryzSessionIdleModule
+            || import("./_content/Kulla.Shared/js/ryzcore-session-idle.js"))
+            .catch(function () { return null; });
+        window.ryzMotionModule = (window.ryzMotionModule
+            || import("./_content/Kulla.Shared/js/ryzcore-motion.js"))
+            .catch(function () { return null; });
+        window.ryzMotionInvoke = function (method) {
+            return window.ryzMotionModule.then(function (module) {
+                if (module && typeof module[method] === "function") {
+                    module[method]();
+                    return true;
+                }
+                return false;
+            });
+        };
+    </script>
+</body>
+
+</html>

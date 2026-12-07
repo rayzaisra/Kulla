@@ -1,0 +1,14 @@
+bin/
+obj/
+.vs/
+*.user
+*.suo
+appsettings.Development.json
+!**/wwwroot/appsettings.Development.json
+appsettings.*.local.json
+wwwroot/exports/
+logs/
+*.log
+node_modules/
+.env
+.env.*

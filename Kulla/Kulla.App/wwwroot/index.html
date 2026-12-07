@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+    <title>Kulla</title>
+    <base href="/" />
+    <script>
+        (function () {
+            var allowed = ["default", "fintech", "monochrome", "creative", "wellness"];
+            var palette = "__THEME_PALETTE__";
+            var style = "__THEME_STYLE__";
+            var mode = "light";
+            var language = "en";
+            try {
+                var saved = localStorage.getItem("enterprise-ui-palette");
+                if (saved) palette = saved;
+                var savedStyle = localStorage.getItem("enterprise-ui-style");
+                if (savedStyle) style = savedStyle;
+                var savedMode = localStorage.getItem("enterprise-ui-theme-mode");
+                if (savedMode) mode = savedMode;
+                var savedLanguage = localStorage.getItem("enterprise-ui-language");
+                if (savedLanguage) language = savedLanguage;
+            } catch (e) { }
+            if (allowed.indexOf(palette) < 0) palette = "default";
+            if (style !== "default" && style !== "neo") style = "default";
+            if (language !== "id" && language !== "en") language = "en";
+            document.documentElement.setAttribute("data-palette", palette);
+            document.documentElement.setAttribute("data-style", style);
+            document.documentElement.setAttribute("data-theme-mode", mode);
+            document.documentElement.setAttribute("data-language", language);
+            document.documentElement.setAttribute("lang", language);
+        })();
+    </script>
+    <link rel="stylesheet" href="lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="_content/MudBlazor/MudBlazor.min.css" />
+    <link rel="stylesheet" href="_content/Kulla.Shared/css/app.css" />
+    <link rel="stylesheet" href="app.css" />
+    <link rel="icon" href="data:,">
+</head>
+
+<body>
+
+    <div class="status-bar-safe-area"></div>
+
+    <div id="app">
+        <svg class="loading-progress">
+            <circle r="40%" cx="50%" cy="50%" />
+            <circle r="40%" cx="50%" cy="50%" />
+        </svg>
+        <div class="loading-progress-text"></div>
+    </div>
+
+    <div id="blazor-error-ui" data-nosnippet>
+        An unhandled error has occurred.
+        <a href="." class="reload">Reload</a>
+        <span class="dismiss">🗙</span>
+    </div>
+
+    <script src="_content/MudBlazor/MudBlazor.min.js"></script>
+    <script src="_framework/blazor.webview.js" autostart="false"></script>
+    <script>
+        window.ryzSessionIdleModule = (window.ryzSessionIdleModule
+            || import("./_content/Kulla.Shared/js/ryzcore-session-idle.js"))
+            .catch(function () { return null; });
+        window.ryzMotionModule = (window.ryzMotionModule
+            || import("./_content/Kulla.Shared/js/ryzcore-motion.js"))
+            .catch(function () { return null; });
+        window.ryzMotionInvoke = function (method) {
+            return window.ryzMotionModule.then(function (module) {
+                if (module && typeof module[method] === "function") {
+                    module[method]();
+                    return true;
+                }
+                return false;
+            });
+        };
+    </script>
+
+</body>
+
+</html>

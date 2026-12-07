@@ -1,0 +1,1098 @@
+@inherits LayoutComponentBase
+@implements IDisposable
+@implements IAsyncDisposable
+@using Microsoft.AspNetCore.SignalR.Client
+@inject NavigationManager Navigation
+@inject MenuService MenuService
+@inject TabStateService TabService
+@inject DynamicComponentResolver ComponentResolver
+@inject ITokenStorage TokenStorage
+@inject AuthService AuthService
+@inject INotifyAuthenticationState AuthStateNotifier
+@inject AuthenticationStateProvider AuthenticationStateProvider
+@inject ISnackbar Snackbar
+@inject NotificationApiService NotificationApi
+@inject ThemePreferenceService ThemeService
+@inject LanguageService L
+@inject MotionService Motion
+@inject ApiService ApiService
+@inject IHttpMessageHandlerFactory HttpMessageHandlerFactory
+@inject ILogger<AuthenticatedLayout> Logger
+@inject IJSRuntime JS
+@inject IBrowserViewportService ViewportService
+@inject IDialogService DialogService
+
+<MudThemeProvider Theme="ThemeService.GetTheme(_isDarkMode)" @bind-IsDarkMode="_isDarkMode" />
+
+<ProcessOverlay />
+
+<MudLayout Class="@ShellClass" @onclick="CloseSearch">
+    <MudAppBar Elevation="1" Class="app-topbar">
+        <div class="app-brand" title="@BrandName">
+            <img src="/images/branding/app-logo.png" class="app-brand-icon" alt="" />
+            <MudText Typo="Typo.h6" Class="app-brand-text">@BrandName</MudText>
+        </div>
+        <MudIconButton Icon="@(DrawerToggleState ? Icons.Material.Filled.MenuOpen : Icons.Material.Filled.Menu)"
+                       Color="Color.Inherit"
+                       Class="app-drawer-toggle ml-2"
+                       aria-label="@(DrawerToggleState ? L["CollapseNavigation"] : L["ExpandNavigation"])"
+                       OnClick="@(_ => ToggleDrawer())" />
+        @if (_docsMenu is { Children.Count: > 0 })
+        {
+            <MudMenu AnchorOrigin="Origin.BottomLeft" TransformOrigin="Origin.TopLeft">
+                <ActivatorContent Context="docsMenu">
+                    <MudButton Variant="Variant.Text"
+                               Color="Color.Primary"
+                               Class="app-docs-button"
+                               OnClick="@(_ => docsMenu.ToggleAsync())">@MenuLabel(_docsMenu)</MudButton>
+                </ActivatorContent>
+                <ChildContent>
+                    @foreach (var docsPage in _docsMenu.Children.OrderBy(item => item.OrderSeq))
+                    {
+                        <MudMenuItem OnClick="@(() => OpenMenu(docsPage))">@MenuLabel(docsPage)</MudMenuItem>
+                    }
+                </ChildContent>
+            </MudMenu>
+        }
+        <MudSpacer />
+        <div class="search-wrapper" @onclick:stopPropagation="true">
+            <div class="search-box">
+                <MudIcon Icon="@Icons.Material.Filled.Search" Size="Size.Small" Color="Color.Secondary" />
+                <MudTextField T="string"
+                              @bind-Value="_searchTerm"
+                              @bind-Value:after="OnSearchChanged"
+                              Placeholder="@L["SearchData"]"
+                              Variant="Variant.Outlined"
+                              Margin="Margin.Dense"
+                              Immediate="true"
+                              Style="border:none; background:transparent; padding:0; flex:1;"
+                              Class="search-input"
+                              @onfocus="OpenSearch" />
+            </div>
+
+            <MudPopover Open="@(_searchOpen && !string.IsNullOrWhiteSpace(_searchTerm))"
+                        AnchorOrigin="Origin.BottomLeft"
+                        TransformOrigin="Origin.TopLeft"
+                        RelativeWidth="DropdownWidth.Relative"
+                        Class="search-popover">
+                <MudPaper Elevation="4" Class="search-results">
+                    @if (_filteredResults.Count > 0)
+                    {
+                        @foreach (var result in _filteredResults)
+                        {
+                            <button type="button" class="search-result" @onclick="() => OpenSearchResult(result)">
+                                <div class="search-result-title">@MenuLabel(result.Item)</div>
+                                <div class="search-result-subtitle">@result.Path</div>
+                            </button>
+                        }
+                    }
+                    else
+                    {
+                        <div class="search-empty">@L["NoResultsFound"]</div>
+                    }
+                </MudPaper>
+            </MudPopover>
+        </div>
+        <div class="notification-wrapper">
+            <MudBadge Color="Color.Secondary"
+                      Visible="@(_unreadCount > 0)"
+                      Content="@_unreadCount.ToString()"
+                      Overlap="true">
+                <MudIconButton Icon="@(_unreadCount > 0 ? Icons.Material.Outlined.NotificationsActive : Icons.Material.Outlined.Notifications)"
+                               Color="Color.Inherit"
+                               OnClick="@(_ => ToggleNotificationPopover())" />
+            </MudBadge>
+
+            <MudPopover Open="_notificationPopoverOpen"
+                        AnchorOrigin="Origin.BottomRight"
+                        TransformOrigin="Origin.TopRight"
+                        Class="notification-popover">
+                <MudPaper Elevation="4" Class="notification-panel">
+                    <div class="notification-panel-head">
+                        <div class="d-flex align-items-center gap-2">
+                            <MudText Typo="Typo.h6">@L["Notifications"]</MudText>
+                            @if (_unreadCount > 0)
+                            {
+                                <MudChip T="string" Size="Size.Small" Color="Color.Error">@_unreadCount</MudChip>
+                            }
+                        </div>
+                        <div class="d-flex align-items-center gap-1">
+                            @if (_unreadCount > 0)
+                            {
+                                <MudButton Variant="Variant.Text" Size="Size.Small" Color="Color.Primary" OnClick="@(_ => MarkAllSeenAsync())">@L["MarkAllRead"]</MudButton>
+                            }
+                            <MudButton Variant="Variant.Text" Size="Size.Small" Color="Color.Primary" OnClick="@(_ => OpenNotificationList())">@L["ViewAll"]</MudButton>
+                        </div>
+                    </div>
+
+                    <div class="notification-list">
+                        @if (_notifications.Count == 0)
+                        {
+                            <div class="notification-empty">
+                                <MudIcon Icon="@Icons.Material.Filled.NotificationsOff" Color="Color.Error" Size="Size.Large" />
+                                <MudText Color="Color.Error">@L["NoNotifications"]</MudText>
+                            </div>
+                        }
+                        else
+                        {
+                            @foreach (var notification in _notifications.Take(8))
+                            {
+                                <div class="notification-item" @onclick="@(() => OpenNotificationAsync(notification))">
+                                    <MudIcon Icon="@Icons.Material.Outlined.Info" Color="Color.Primary" Size="Size.Small" Class="mt-1" />
+                                    <div class="notification-item-copy">
+                                        <div class="notification-title">@(notification.ShortText ?? notification.Type ?? L["Notification"])</div>
+                                        <div class="notification-body">@notification.LongText</div>
+                                        <div class="notification-time">@notification.CreatedDate?.ToString("dd MMM yyyy HH:mm")</div>
+                                    </div>
+                                    @if (!notification.IsSeen)
+                                    {
+                                        <MudIcon Icon="@Icons.Material.Filled.MarkEmailUnread" Color="Color.Primary" Size="Size.Small" />
+                                    }
+                                </div>
+                            }
+                        }
+                    </div>
+                </MudPaper>
+            </MudPopover>
+            @if (_notificationPopoverOpen)
+            {
+                <div class="notification-backdrop" @onclick="CloseNotificationPopover"></div>
+            }
+        </div>
+        <MudIconButton Icon="@(_isDarkMode ? Icons.Material.Filled.LightMode : Icons.Material.Filled.DarkMode)"
+                       Color="Color.Inherit"
+                       aria-label="@(_isDarkMode ? L["LightMode"] : L["DarkMode"])"
+                       OnClick="@(_ => ToggleDarkMode())" />
+        <MudMenu>
+            <ActivatorContent Context="paletteMenu">
+                <MudIconButton Icon="@Icons.Material.Filled.Palette"
+                               Color="Color.Inherit"
+                               aria-label="@L["ColorPalette"]"
+                               title="@L["ColorPalette"]"
+                               OnClick="@(_ => paletteMenu.ToggleAsync())" />
+            </ActivatorContent>
+            <ChildContent>
+                @foreach (var palette in ThemeCatalog.Palettes)
+                {
+                    <MudMenuItem OnClick="@(() => ChangePaletteAsync(palette.Id))">
+                        <span class="palette-menu-item">
+                            <span class="palette-swatch palette-swatch-@palette.Id"></span>
+                            <span>@palette.Label</span>
+                        </span>
+                    </MudMenuItem>
+                }
+            </ChildContent>
+        </MudMenu>
+        <MudButton Variant="Variant.Outlined"
+                   Color="Color.Inherit"
+                   Class="app-language-toggle"
+                   aria-label="@L.ToggleAriaLabel"
+                   title="@L.ToggleTitle"
+                   OnClick="@(_ => ToggleLanguageAsync())">@L.ToggleLabel</MudButton>
+        <MudIconButton Icon="@Icons.Material.Filled.Brush"
+                       Color="Color.Inherit"
+                       aria-label="@(ThemeService.IsNeoBrutalism ? L["UseDefaultStyle"] : L["UseNeoBrutalism"])"
+                       title="@(ThemeService.IsNeoBrutalism ? L["DefaultStyle"] : L["NeoBrutalism"])"
+                       OnClick="@(_ => ToggleNeoBrutalismAsync())" />
+        <MudMenu>
+            <ActivatorContent Context="accountMenu">
+                <button type="button"
+                        class="app-user-avatar"
+                        aria-label="@L["AccountMenu"]"
+                        @onclick:stopPropagation="true"
+                        @onclick="@(_ => accountMenu.ToggleAsync())">
+                    <img src="/images/branding/user-avatar.png" alt="" />
+                </button>
+            </ActivatorContent>
+            <ChildContent>
+                <MudMenuItem OnClick="@(_ => OpenProfile())">@L["Profile"]</MudMenuItem>
+                <MudDivider />
+                <MudMenuItem OnClick="@(_ => LogoutAsync())">@L["Logout"]</MudMenuItem>
+            </ChildContent>
+        </MudMenu>
+    </MudAppBar>
+
+    <MudDrawer Open="@DrawerIsOpen"
+               Width="@DrawerWidth"
+               Elevation="1"
+               Variant="@CurrentDrawerVariant"
+               ClipMode="@CurrentDrawerClipMode"
+               Overlay="@_isMobile"
+               OverlayAutoClose="true"
+               OpenChanged="OnDrawerOpenChanged">
+        <MudNavMenu Class="@(ShowExpandedNavigation ? "pa-3 sidebar-expanded" : "pa-2 sidebar-collapsed")">
+            @if (ShowExpandedNavigation)
+            {
+                <div class="sidebar-brand">
+                    <div class="sidebar-brand-icon">
+                        <img src="/images/branding/app-logo.png" class="sidebar-brand-logo" alt="" />
+                    </div>
+                    <div class="sidebar-brand-copy">
+                        <div class="sidebar-brand-title">@BrandName</div>
+                        <div class="sidebar-brand-subtitle">@L["EnterprisePortal"]</div>
+                    </div>
+                </div>
+
+                <MudDivider Class="my-3" />
+
+                @if (_menusLoading)
+                {
+                    <div class="ryz-sidebar-skeleton" aria-hidden="true">
+                        @for (var row = 0; row < 7; row++)
+                        {
+                            <div class="ryz-sidebar-skeleton-row"></div>
+                        }
+                    </div>
+                }
+                else
+                {
+                    @foreach (var item in _menuItems)
+                    {
+                        <RecursiveMenuItem Item="item"
+                                           OnOpen="OpenMenu"
+                                           ActiveUrl="@ActiveUrl"
+                                           Expanded="@(_expandedParentUnique == item.MenuUnique)" />
+                    }
+                }
+            }
+            else
+            {
+                <div class="sidebar-rail-brand">
+                    <img src="/images/branding/app-logo.png" class="sidebar-rail-logo" alt="" />
+                </div>
+                <MudDivider Class="my-2" />
+                <div class="sidebar-rail">
+                    @if (_menusLoading)
+                    {
+                        <div class="ryz-sidebar-rail-skeleton" aria-hidden="true">
+                            @for (var row = 0; row < 6; row++)
+                            {
+                                <span></span>
+                            }
+                        </div>
+                    }
+                    else
+                    {
+                        @for (var index = 0; index < _menuItems.Count; index++)
+                        {
+                            var item = _menuItems[index];
+                            <button type="button"
+                                    class="sidebar-rail-item"
+                                    style="animation-delay:@(index * 25)ms"
+                                    title="@MenuLabel(item)"
+                                    aria-label="@MenuLabel(item)"
+                                    @onclick="@(() => ExpandFromRail(item))">
+                                <MudIcon Icon="@MenuIconResolver.GetIcon(item.MenuIcon)" />
+                            </button>
+                        }
+                    }
+                </div>
+            }
+        </MudNavMenu>
+    </MudDrawer>
+
+    <MudMainContent>
+        <a href="#ryz-main-content" class="ryz-skip-link">@L["SkipToMainContent"]</a>
+        <MudContainer MaxWidth="MaxWidth.False" Class="app-main-container">
+            <main id="ryz-main-content" class="ryz-main-content" tabindex="-1">
+            @if (TabService.Tabs.Count > 0)
+            {
+                <MudTabs @bind-ActivePanelIndex="_selectedTabIndex"
+                         @bind-ActivePanelIndex:after="OnTabChanged"
+                         Elevation="0"
+                         Rounded="true"
+                         KeepPanelsAlive="true"
+                         Class="enterprise-tabs">
+                    @foreach (var tab in TabService.Tabs)
+                    {
+                        <MudTabPanel @key="tab.Id">
+                            <TabContent>
+                                <div class="tab-header">
+                                    <MudIcon Icon="@MenuIconResolver.GetIcon(tab.Icon)" Color="Color.Primary" Size="Size.Small" />
+                                    <MudText Typo="Typo.body2">@TabTitle(tab)</MudText>
+                                    <span class="tab-header-actions" @onclick:stopPropagation="true">
+                                        <MudIconButton Icon="@Icons.Material.Filled.Refresh"
+                                                       Size="Size.Small"
+                                                       aria-label="@L.Format("RefreshTab", TabTitle(tab))"
+                                                       OnClick="@(_ => RefreshTab(tab))" />
+                                        <MudIconButton Icon="@Icons.Material.Filled.Close"
+                                                       Size="Size.Small"
+                                                       aria-label="@L.Format("CloseTab", TabTitle(tab))"
+                                                       OnClick="@(_ => CloseTab(tab))" />
+                                    </span>
+                                </div>
+                            </TabContent>
+                            <ChildContent>
+                                @{
+                                    var componentType = GetComponentType(tab);
+                                }
+
+                                <div class="ryz-tab-panel" @key="tab.RefreshKey">
+                                    @if (componentType != null)
+                                    {
+                                        <DynamicComponent Type="componentType" Parameters="tab.Parameters" />
+                                    }
+                                    else
+                                    {
+                                        <MudAlert Severity="Severity.Info" Class="mt-4">@L["ModuleNotImplemented"]</MudAlert>
+                                    }
+                                </div>
+                            </ChildContent>
+                        </MudTabPanel>
+                    }
+                </MudTabs>
+            }
+            else
+            {
+                <MudAlert Severity="Severity.Info">@L["SelectMenuToStart"]</MudAlert>
+            }
+            </main>
+        </MudContainer>
+    </MudMainContent>
+</MudLayout>
+
+@code {
+    private const string BrandName = "Kulla";
+    private const string DashboardComponent = "Kulla.Shared.Pages.Dashboard, Kulla.Shared";
+    private const string ProfileComponent = "Kulla.Shared.Pages.Profile, Kulla.Shared";
+    private const string NotificationsComponent = "Kulla.Shared.Pages.Notifications, Kulla.Shared";
+
+    private readonly Guid _viewportObserverId = Guid.NewGuid();
+    private bool _drawerExpanded = true;
+    private bool _sidebarCompact;
+    private bool _isMobile;
+    private bool _mobileMenuOpen;
+    private string? _expandedParentUnique;
+    private string ShellClass => $"{(_isDarkMode ? "app-dark" : "app-light")} {(_drawerExpanded ? "app-shell-expanded" : "app-shell-collapsed")} {ThemeService.ShellClass}";
+    private bool DrawerToggleState => _isMobile ? _mobileMenuOpen : _drawerExpanded;
+    private bool DrawerIsOpen => _isMobile ? _mobileMenuOpen : true;
+    private string DrawerWidth => _isMobile || _drawerExpanded ? "240px" : "72px";
+    private bool ShowExpandedNavigation => _isMobile || _drawerExpanded;
+    private DrawerVariant CurrentDrawerVariant => _isMobile ? DrawerVariant.Temporary : DrawerVariant.Persistent;
+    private DrawerClipMode CurrentDrawerClipMode => _isMobile ? DrawerClipMode.Never : DrawerClipMode.Always;
+    private bool _notificationPopoverOpen;
+    private bool _isDarkMode;
+    private int _unreadCount = 0;
+    private int _selectedTabIndex;
+    private string? _userName;
+    private string _searchTerm = string.Empty;
+    private bool _searchOpen;
+    private List<MenuSearchResult> _filteredResults = new();
+    private List<MenuItemDto> _menuItems = new();
+    private bool _menusLoading = true;
+    private MenuItemDto? _docsMenu;
+    private List<NotificationDto> _notifications = new();
+    private HubConnection? _hub;
+    private bool _pendingTabAnimation;
+    private bool _pendingNotificationAnimation;
+    private string? ActiveUrl => TabService.ActiveTab?.Url;
+
+    private static readonly TimeSpan IdleWarningThreshold = TimeSpan.FromMinutes(2);
+    private static readonly TimeSpan IdleCheckInterval = TimeSpan.FromSeconds(30);
+    private readonly CancellationTokenSource _idleCts = new();
+    private DotNetObjectReference<AuthenticatedLayout>? _idleDotNetRef;
+    private PeriodicTimer? _idleTimer;
+    private Task? _idleTimerTask;
+    private bool _idleWarningVisible;
+    private bool _idleLogoutInProgress;
+    private bool _idleMonitoringStarted;
+    private DateTime _lastBrowserActivityUtc = DateTime.UtcNow;
+    private int _idleRemainingSeconds;
+    private int _idleTimeoutMinutes = 15;
+
+    protected override async Task OnInitializedAsync()
+    {
+        L.OnChange += HandleLanguageChanged;
+        TabService.OnTabsChanged += OnTabsChanged;
+
+        await ThemeService.InitializeAsync();
+        await L.InitializeAsync();
+        _isDarkMode = ThemeService.IsDarkMode;
+
+        if (TabService.Tabs.Count == 0)
+        {
+            TabService.OpenTab(L["Dashboard"], DashboardComponent, "/dashboard", icon: "Home", titleKey: "Dashboard");
+        }
+
+        SyncSelectedTab();
+
+        var authState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
+        _userName = authState.User.Identity?.Name;
+
+        _ = StartHubAsync();
+        _ = LoadShellDataAsync();
+    }
+
+    private async Task LoadShellDataAsync()
+    {
+        var menuTask = MenuService.GetUserMenuAsync();
+        var notificationsTask = LoadNotificationsAsync();
+
+        try
+        {
+            var menus = await menuTask;
+            _docsMenu = menus.FirstOrDefault(e => string.Equals(e.MenuUnique, "DOC", StringComparison.OrdinalIgnoreCase));
+            _menuItems = menus
+                .Where(e => !string.Equals(e.MenuUnique, "DOC", StringComparison.OrdinalIgnoreCase))
+                .ToList();
+        }
+        catch
+        {
+            _menuItems = new List<MenuItemDto>();
+        }
+        finally
+        {
+            _menusLoading = false;
+        }
+
+        await notificationsTask;
+
+        await InvokeAsync(StateHasChanged);
+    }
+
+    private async Task LoadNotificationsAsync()
+    {
+        try
+        {
+            var recentTask = NotificationApi.GetRecentAsync();
+            var unreadTask = NotificationApi.GetUnreadCountAsync();
+            _notifications = await recentTask;
+            _unreadCount = await unreadTask;
+        }
+        catch
+        {
+            // Notifications are non-blocking; the rest of the shell remains usable.
+        }
+    }
+
+    private async Task StartHubAsync()
+    {
+        if (string.IsNullOrWhiteSpace(ApiService.ApiBaseAddress))
+        {
+            return;
+        }
+
+        _hub = new HubConnectionBuilder()
+            .WithUrl($"{ApiService.ApiBaseAddress}/userHub", options =>
+            {
+                options.AccessTokenProvider = async () => await TokenStorage.GetAccessTokenAsync();
+                options.HttpMessageHandlerFactory = _ => HttpMessageHandlerFactory.CreateHandler("SignalR");
+            })
+            .WithAutomaticReconnect()
+            .Build();
+
+        _hub.On<NotificationDto>("ReceiveNotification", notification =>
+        {
+            _ = InvokeAsync(() =>
+            {
+                _notifications.Insert(0, notification);
+                if (!notification.IsSeen)
+                {
+                    _unreadCount++;
+                }
+
+                _pendingNotificationAnimation = true;
+                StateHasChanged();
+            });
+        });
+
+        _hub.On<string>("SessionRevoked", message =>
+        {
+            _ = InvokeAsync(async () =>
+            {
+                await TokenStorage.RemoveTokensAsync();
+                AuthStateNotifier.NotifyUserLogout();
+                Navigation.NavigateTo("/", true);
+            });
+        });
+
+        _hub.On<string>("SessionIdleExpired", message =>
+        {
+            _ = InvokeAsync(async () =>
+            {
+                await ForceIdleLogoutAsync(message);
+            });
+        });
+
+        try
+        {
+            await _hub.StartAsync();
+        }
+        catch (Exception ex)
+        {
+            Logger.LogWarning(ex, "SignalR connection failed. REST notifications remain available.");
+        }
+    }
+
+    private void ToggleNotificationPopover() => _notificationPopoverOpen = !_notificationPopoverOpen;
+
+    private void CloseNotificationPopover() => _notificationPopoverOpen = false;
+
+    private void HandleLanguageChanged() => InvokeAsync(StateHasChanged);
+
+    private async Task ToggleLanguageAsync() => await L.ToggleAsync();
+
+    private void OpenNotificationList()
+    {
+        _notificationPopoverOpen = false;
+        TabService.OpenTab(L["Notifications"], NotificationsComponent, "/notifications", icon: "Notifications", titleKey: "Notifications");
+    }
+
+    private async Task OpenNotificationAsync(NotificationDto notification)
+    {
+        _notificationPopoverOpen = false;
+
+        if (!notification.IsSeen)
+        {
+            await NotificationApi.MarkSeenAsync(notification.Id);
+            notification.IsSeen = true;
+            _unreadCount = Math.Max(0, _unreadCount - 1);
+        }
+
+        if (string.IsNullOrWhiteSpace(notification.Href))
+        {
+            return;
+        }
+
+        if (notification.Href.StartsWith("/api/export/download", StringComparison.OrdinalIgnoreCase)
+            && !string.IsNullOrWhiteSpace(ApiService.ApiBaseAddress))
+        {
+            var token = await TokenStorage.GetAccessTokenAsync();
+            Navigation.NavigateTo(
+                $"{ApiService.ApiBaseAddress}{notification.Href}?access_token={Uri.EscapeDataString(token ?? string.Empty)}",
+                forceLoad: true);
+            return;
+        }
+
+        Navigation.NavigateTo(notification.Href);
+    }
+
+    private async Task MarkAllSeenAsync()
+    {
+        await NotificationApi.MarkAllSeenAsync();
+        foreach (var notification in _notifications)
+        {
+            notification.IsSeen = true;
+        }
+
+        _unreadCount = 0;
+        StateHasChanged();
+    }
+
+    private void OnTabsChanged()
+    {
+        _ = InvokeAsync(() =>
+        {
+            SyncSelectedTab();
+            _pendingTabAnimation = true;
+            StateHasChanged();
+        });
+    }
+
+    private void OnTabChanged()
+    {
+        if (_selectedTabIndex >= 0 && _selectedTabIndex < TabService.Tabs.Count)
+        {
+            TabService.ActivateTab(TabService.Tabs[_selectedTabIndex]);
+        }
+
+        _pendingTabAnimation = true;
+    }
+
+
+    private void SyncSelectedTab()
+    {
+        if (TabService.ActiveTab == null)
+        {
+            _selectedTabIndex = 0;
+            return;
+        }
+
+        var index = TabService.Tabs.IndexOf(TabService.ActiveTab);
+        _selectedTabIndex = index < 0 ? 0 : index;
+    }
+
+    private Type? GetComponentType(AppTabDto tab)
+        => ComponentResolver.ResolveComponentType(tab.ComponentType);
+
+    private void ToggleDrawer()
+    {
+        if (_isMobile)
+        {
+            _mobileMenuOpen = !_mobileMenuOpen;
+            if (_mobileMenuOpen)
+            {
+                _drawerExpanded = true;
+                _expandedParentUnique = null;
+            }
+
+            return;
+        }
+
+        if (_sidebarCompact)
+        {
+            _sidebarCompact = false;
+            _drawerExpanded = true;
+            return;
+        }
+
+        _sidebarCompact = true;
+        _drawerExpanded = false;
+        _expandedParentUnique = null;
+    }
+
+    private void OnDrawerOpenChanged(bool open)
+    {
+        if (!_isMobile)
+        {
+            return;
+        }
+
+        _mobileMenuOpen = open;
+        if (!open)
+        {
+            _expandedParentUnique = null;
+        }
+    }
+
+    private void OnViewportChanged(BrowserViewportEventArgs args)
+    {
+        var mobile = args.Breakpoint is Breakpoint.Xs or Breakpoint.Sm or Breakpoint.Md;
+
+        _ = InvokeAsync(() =>
+        {
+            if (_isMobile == mobile)
+            {
+                return;
+            }
+
+            _isMobile = mobile;
+            if (mobile)
+            {
+                _mobileMenuOpen = false;
+                _drawerExpanded = true;
+            }
+
+            StateHasChanged();
+        });
+    }
+
+    private void ExpandFromRail(MenuItemDto item)
+    {
+        _drawerExpanded = true;
+        _expandedParentUnique = item.MenuUnique;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            await ThemeService.InitializeAsync();
+            await L.InitializeAsync();
+            _isDarkMode = ThemeService.IsDarkMode;
+            await Motion.InitBusyIndicatorsAsync();
+            await Motion.EndRouteTransitionAsync();
+
+            try
+            {
+                await ViewportService.SubscribeAsync(_viewportObserverId, OnViewportChanged, null, true);
+            }
+            catch
+            {
+                // Keep desktop behavior when the viewport listener is unavailable.
+            }
+
+            await StartIdleMonitoringAsync();
+        }
+
+        if (_pendingTabAnimation)
+        {
+            _pendingTabAnimation = false;
+            await Motion.PlayTabPanelAsync();
+        }
+
+        if (_pendingNotificationAnimation)
+        {
+            _pendingNotificationAnimation = false;
+            await Motion.PlayNotificationArrivalAsync();
+        }
+    }
+
+    private async Task ToggleDarkMode()
+    {
+        _isDarkMode = !_isDarkMode;
+        await ThemeService.SetDarkModeAsync(_isDarkMode);
+    }
+
+    private async Task ToggleNeoBrutalismAsync()
+    {
+        await ThemeService.ToggleStyleAsync();
+        StateHasChanged();
+    }
+
+    private async Task ChangePaletteAsync(string paletteId)
+    {
+        await ThemeService.SetPaletteAsync(paletteId);
+        StateHasChanged();
+    }
+
+    private void OpenMenu(MenuItemDto item)
+    {
+        if (string.IsNullOrWhiteSpace(item.ComponentType))
+        {
+            Snackbar.Add(L["ThisMenuNotImplemented"], Severity.Info);
+            return;
+        }
+
+        var parameters = new Dictionary<string, object>();
+        if (item.ComponentType.Equals("DynamicScreen", StringComparison.OrdinalIgnoreCase) && !string.IsNullOrWhiteSpace(item.MenuUrl))
+        {
+            parameters["ScreenId"] = item.MenuUrl;
+        }
+        else if (item.ComponentType.Equals("DynamicReport", StringComparison.OrdinalIgnoreCase) && !string.IsNullOrWhiteSpace(item.MenuUrl))
+        {
+            parameters["ReportId"] = item.MenuUrl;
+        }
+        else if (item.ComponentType.Contains("ParameterSystem", StringComparison.OrdinalIgnoreCase)
+                 && !string.IsNullOrWhiteSpace(item.MenuUrl))
+        {
+            var segments = item.MenuUrl.Trim('/').Split('/');
+            var modeIndex = Array.FindIndex(segments, segment =>
+                segment.Equals("maker", StringComparison.OrdinalIgnoreCase)
+                || segment.Equals("approval", StringComparison.OrdinalIgnoreCase));
+
+            if (modeIndex >= 0)
+            {
+                parameters["Mode"] = segments[modeIndex];
+                if (modeIndex + 1 < segments.Length)
+                {
+                    parameters["TableName"] = segments[modeIndex + 1];
+                }
+            }
+        }
+
+        TabService.OpenTab(
+            MenuLabel(item),
+            item.ComponentType,
+            item.MenuUrl,
+            parameters.Count > 0 ? parameters : null,
+            item.MenuIcon,
+            string.IsNullOrWhiteSpace(item.MenuUnique) ? null : $"Menu.{item.MenuUnique}");
+
+        if (_isMobile)
+        {
+            _mobileMenuOpen = false;
+            _expandedParentUnique = null;
+        }
+        else if (_sidebarCompact)
+        {
+            _drawerExpanded = false;
+            _expandedParentUnique = null;
+        }
+    }
+
+    private void OpenProfile()
+        => TabService.OpenTab(L["Profile"], ProfileComponent, "/profile", icon: "Person", titleKey: "Profile");
+
+    private void RefreshTab(AppTabDto tab) => TabService.RefreshTab(tab);
+
+    private void CloseTab(AppTabDto tab)
+    {
+        var active = TabService.ActiveTab;
+        TabService.CloseTab(tab);
+
+        if (TempDataNeedsDashboard(active, tab))
+        {
+            TabService.OpenTab(L["Dashboard"], DashboardComponent, "/dashboard", icon: "Home", titleKey: "Dashboard");
+        }
+    }
+
+    private bool TempDataNeedsDashboard(AppTabDto? active, AppTabDto closed)
+        => active == closed && TabService.Tabs.Count == 0;
+
+    private async Task LogoutAsync()
+    {
+        var refreshToken = await TokenStorage.GetRefreshTokenAsync();
+        await AuthService.LogoutAsync(refreshToken);
+        AuthStateNotifier.NotifyUserLogout();
+        Navigation.NavigateTo("/", true);
+    }
+
+    private void OpenSearch()
+    {
+        _searchOpen = true;
+        OnSearchChanged();
+    }
+
+    private void CloseSearch() => _searchOpen = false;
+
+    private void OnSearchChanged()
+    {
+        _searchOpen = true;
+        var searchMenus = _docsMenu == null ? _menuItems : _menuItems.Append(_docsMenu);
+        _filteredResults = string.IsNullOrWhiteSpace(_searchTerm)
+            ? new List<MenuSearchResult>()
+            : FlattenWithPath(searchMenus)
+                .Where(m => !string.IsNullOrWhiteSpace(m.Item.ComponentType)
+                            && (m.Item.MenuName.Contains(_searchTerm, StringComparison.OrdinalIgnoreCase)
+                                || m.Path.Contains(_searchTerm, StringComparison.OrdinalIgnoreCase)))
+                .Take(10)
+                .ToList();
+    }
+
+    private void OpenSearchResult(MenuSearchResult result)
+    {
+        OpenMenu(result.Item);
+        _searchTerm = string.Empty;
+        _filteredResults.Clear();
+        _searchOpen = false;
+    }
+
+    private IEnumerable<MenuSearchResult> FlattenWithPath(IEnumerable<MenuItemDto> items, string parentPath = "")
+    {
+        foreach (var item in items)
+        {
+            var label = MenuLabel(item);
+            var path = string.IsNullOrWhiteSpace(parentPath)
+                ? label
+                : $"{parentPath} -> {label}";
+
+            yield return new MenuSearchResult(item, path);
+
+            foreach (var child in FlattenWithPath(item.Children, path))
+            {
+                yield return child;
+            }
+        }
+    }
+
+    private string MenuLabel(MenuItemDto item) => L.Menu(item.MenuUnique, item.MenuName);
+
+    private string TabTitle(AppTabDto tab)
+    {
+        if (string.IsNullOrWhiteSpace(tab.TitleKey))
+        {
+            return tab.Title;
+        }
+
+        if (tab.TitleKey.StartsWith("Menu.", StringComparison.Ordinal))
+        {
+            return L.Menu(tab.TitleKey["Menu.".Length..], tab.Title);
+        }
+
+        var localized = L[tab.TitleKey];
+        return string.Equals(localized, tab.TitleKey, StringComparison.Ordinal) ? tab.Title : localized;
+    }
+
+    private sealed record MenuSearchResult(MenuItemDto Item, string Path);
+
+    private async Task StartIdleMonitoringAsync()
+    {
+        if (_idleMonitoringStarted)
+        {
+            return;
+        }
+
+        _idleMonitoringStarted = true;
+        _idleDotNetRef = DotNetObjectReference.Create(this);
+
+        try
+        {
+            await JS.InvokeVoidAsync("ryzcoreSessionIdle.start", _idleDotNetRef);
+        }
+        catch
+        {
+            // Browser idle hooks are best-effort; server-side idle enforcement remains authoritative.
+        }
+
+        await RefreshIdleStateAsync(showWarning: true);
+        _idleTimer = new PeriodicTimer(IdleCheckInterval);
+        _idleTimerTask = RunIdleTimerAsync();
+    }
+
+    private async Task RunIdleTimerAsync()
+    {
+        if (_idleTimer == null)
+        {
+            return;
+        }
+
+        try
+        {
+            while (await _idleTimer.WaitForNextTickAsync(_idleCts.Token))
+            {
+                await RefreshIdleStateAsync(showWarning: true);
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            // Normal disposal.
+        }
+    }
+
+    [JSInvokable]
+    public async Task NotifyBrowserActivity()
+    {
+        if (_idleLogoutInProgress)
+        {
+            return;
+        }
+
+        var now = DateTime.UtcNow;
+        if (now - _lastBrowserActivityUtc < TimeSpan.FromSeconds(10))
+        {
+            return;
+        }
+
+        _lastBrowserActivityUtc = now;
+        if (_idleWarningVisible)
+        {
+            await RefreshIdleStateAsync(showWarning: true);
+        }
+    }
+
+    [JSInvokable]
+    public async Task NotifyBrowserVisible()
+    {
+        if (_idleLogoutInProgress)
+        {
+            return;
+        }
+
+        await RefreshIdleStateAsync(showWarning: true);
+    }
+
+    private async Task RefreshIdleStateAsync(bool showWarning)
+    {
+        if (_idleLogoutInProgress)
+        {
+            return;
+        }
+
+        var sessionTime = await AuthService.GetSessionTimeRemainingAsync();
+        if (sessionTime == null)
+        {
+            return;
+        }
+
+        _idleTimeoutMinutes = sessionTime.IdleTimeoutMinutes > 0 ? sessionTime.IdleTimeoutMinutes : _idleTimeoutMinutes;
+        _idleRemainingSeconds = Math.Max(0, sessionTime.IdleRemainingSeconds);
+
+        if (_idleRemainingSeconds <= 0)
+        {
+            await ForceIdleLogoutAsync("Your session ended because there was no activity.");
+            return;
+        }
+
+        if (showWarning
+            && !_idleWarningVisible
+            && _idleRemainingSeconds <= (int)IdleWarningThreshold.TotalSeconds)
+        {
+            _idleWarningVisible = true;
+            StateHasChanged();
+
+            var parameters = new DialogParameters<SessionIdleWarningDialog>
+            {
+                { x => x.RemainingSeconds, _idleRemainingSeconds }
+            };
+            var options = new DialogOptions
+            {
+                CloseOnEscapeKey = false,
+                BackdropClick = false,
+            };
+
+            var dialog = await DialogService.ShowAsync<SessionIdleWarningDialog>(string.Empty, parameters, options);
+            var result = await dialog.Result;
+            _idleWarningVisible = false;
+
+            if (result?.Canceled == true)
+            {
+                await RefreshIdleStateAsync(showWarning: true);
+                return;
+            }
+
+            if (result?.Data is true)
+            {
+                await KeepSessionAliveAsync();
+            }
+            else if (result?.Data is false)
+            {
+                await LogoutAsync();
+            }
+        }
+    }
+
+    private async Task KeepSessionAliveAsync()
+    {
+        try
+        {
+            await AuthService.GetCurrentUserAsync();
+            await RefreshIdleStateAsync(showWarning: false);
+        }
+        catch
+        {
+            // Server-side middleware enforces idle timeout even if this keep-alive call fails.
+        }
+    }
+
+    private async Task ForceIdleLogoutAsync(string? message)
+    {
+        if (_idleLogoutInProgress)
+        {
+            return;
+        }
+
+        _idleLogoutInProgress = true;
+        await TokenStorage.RemoveTokensAsync();
+        AuthStateNotifier.NotifyUserLogout();
+        Snackbar.Add(string.IsNullOrWhiteSpace(message)
+            ? "Your session ended because there was no activity."
+            : message, Severity.Warning);
+        Navigation.NavigateTo("/", true);
+    }
+
+    public void Dispose()
+    {
+        _ = ViewportService.UnsubscribeAsync(_viewportObserverId);
+        L.OnChange -= HandleLanguageChanged;
+        TabService.OnTabsChanged -= OnTabsChanged;
+        _idleCts.Cancel();
+        _idleTimer?.Dispose();
+        _idleDotNetRef?.Dispose();
+        if (_hub != null)
+        {
+            _ = _hub.DisposeAsync();
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        try
+        {
+            if (_idleDotNetRef != null)
+            {
+                await JS.InvokeVoidAsync("ryzcoreSessionIdle.stop", _idleDotNetRef);
+            }
+        }
+        catch
+        {
+            // Ignore JS teardown failures during disposal.
+        }
+
+        _idleCts.Cancel();
+        if (_idleTimerTask != null)
+        {
+            try
+            {
+                await _idleTimerTask;
+            }
+            catch
+            {
+                // Ignore cancellation/disposal races.
+            }
+        }
+
+        await Motion.DisposeAsync();
+        Dispose();
+    }
+}

@@ -1,0 +1,200 @@
+@page "/dashboard/documentation/framework-flows"
+@layout AuthenticatedLayout
+@attribute [Authorize]
+@implements IDisposable
+@using MudBlazor
+@using Kulla.Shared.Pages.Documentation
+@inject LanguageService L
+
+<MudBreadcrumbs Items="_breadcrumbs" Separator=">" Class="mb-3" />
+
+<div class="page-heading">
+    <div>
+        <div class="dashboard-kicker">@L["Documentation"]</div>
+        <h1>@L["FrameworkFlowsTitle"]</h1>
+        <p>@L["FrameworkFlowsSubtitle"]</p>
+    </div>
+</div>
+
+<MudPaper Elevation="0" Class="dashboard-card mb-4">
+    <MudText Typo="Typo.h6" Class="mb-2">@L["StartHere"]</MudText>
+    <MudText Typo="Typo.body2" Class="mb-3">
+        @L["FrameworkFlowsReadableByAll"]
+    </MudText>
+
+    <div class="d-flex flex-wrap gap-2">
+        <MudChip T="string" Size="Size.Small" Color="Color.Primary">@L["Group00Admin"]</MudChip>
+        <MudChip T="string" Size="Size.Small" Color="Color.Default">@L["OneRolePerUser"]</MudChip>
+        <MudChip T="string" Size="Size.Small" Color="Color.Default">@L["OnePendingPerItem"]</MudChip>
+        <MudChip T="string" Size="Size.Small" Color="Color.Default">@L["PendingStagingRow"]</MudChip>
+    </div>
+
+    <MudDivider Class="my-4" />
+
+    <MudText Typo="Typo.subtitle2" Class="mb-2">@L["RecommendedOrder"]</MudText>
+    <div class="d-flex flex-wrap align-center gap-2">
+        @for (var i = 0; i < FlowOrder.Length; i++)
+        {
+            var label = FlowOrder[i];
+            <MudChip T="string" Size="Size.Small" Color="Color.Default">@label</MudChip>
+            @if (i < FlowOrder.Length - 1)
+            {
+                <MudIcon Icon="@Icons.Material.Filled.ArrowForward" Size="Size.Small" Color="Color.Default" />
+            }
+        }
+    </div>
+
+    <MudAlert Severity="Severity.Warning" Class="mt-4">
+        @L["FrameworkFlowsPermissionWarning"]
+    </MudAlert>
+</MudPaper>
+
+<MudPaper Elevation="0" Class="dashboard-card mb-4">
+    <MudText Typo="Typo.h6" Class="mb-2">@L["ApprovalMap"]</MudText>
+    <MudSimpleTable Dense="true" Hover="true">
+        <thead>
+            <tr>
+                <th>@L["Flow"]</th>
+                <th>@L["Approval"]</th>
+                <th>@L["StagingOrResult"]</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td>@L["User"]</td>
+                <td>@L["UserApprovalTitle"]</td>
+                <td>temp_user_app_pending</td>
+            </tr>
+            <tr>
+                <td>@L["Group"]</td>
+                <td>@L["GroupApprovalTitle"]</td>
+                <td>temp_group_app_pending</td>
+            </tr>
+            <tr>
+                <td>@L["Role"]</td>
+                <td>@L["RoleApprovalTitle"]</td>
+                <td>tb_parameter_sytem_temporary (um_user_group)</td>
+            </tr>
+            <tr>
+                <td>@L["Menu"]</td>
+                <td>@L["MenuApprovalTitle"]</td>
+                <td>tb_parameter_sytem_temporary (um_menu)</td>
+            </tr>
+            <tr>
+                <td>@L["MenuMapping"]</td>
+                <td>@L["NoApproval"]</td>
+                <td>um_group_menu is replaced immediately</td>
+            </tr>
+            <tr>
+                <td>@L["ParameterData"]</td>
+                <td>@L["ParameterApproval"]</td>
+                <td>tb_parameter_sytem_temporary and detail rows</td>
+            </tr>
+            <tr>
+                <td>@L["Password"]</td>
+                <td>@L["NoApproval"]</td>
+                <td>um_user_app and um_user_app_flag</td>
+            </tr>
+        </tbody>
+    </MudSimpleTable>
+</MudPaper>
+
+<MudTabs Elevation="0" Rounded="true" ApplyEffectsToContainer="true" TabPanelsClass="pt-4">
+    @foreach (var flow in FrameworkFlowCatalog.GetFlows(L))
+    {
+        <MudTabPanel Text="@flow.Tab" Icon="@flow.Icon">
+            <MudText Typo="Typo.h5" Class="mb-2">@flow.Title</MudText>
+            <MudText Typo="Typo.body1" Class="mb-3">@flow.Summary</MudText>
+
+            <div class="d-flex flex-wrap gap-2 mb-3">
+                <MudChip T="string" Size="Size.Small" Color="Color.Default">@flow.Audience</MudChip>
+                <MudChip T="string" Size="Size.Small"
+                         Color="@(flow.Approval == L["FfNoApproval"] ? Color.Success : Color.Warning)">
+                    @flow.Approval
+                </MudChip>
+            </div>
+
+            <MudGrid Spacing="3">
+                <MudItem xs="12" md="4">
+                    <MudPaper Outlined="true" Class="pa-4">
+                        <MudText Typo="Typo.subtitle1" Class="mb-3">@L["Prerequisites"]</MudText>
+                        @foreach (var prerequisite in flow.Prerequisites)
+                        {
+                            <div class="d-flex gap-2 mb-2">
+                                <MudIcon Icon="@Icons.Material.Filled.CheckCircle"
+                                         Color="Color.Primary"
+                                         Size="Size.Small" />
+                                <MudText Typo="Typo.body2">@prerequisite</MudText>
+                            </div>
+                        }
+                    </MudPaper>
+                </MudItem>
+
+                <MudItem xs="12" md="8">
+                    <MudPaper Outlined="true" Class="pa-4">
+                        <MudText Typo="Typo.subtitle1" Class="mb-3">@L["Steps"]</MudText>
+                        @for (var i = 0; i < flow.Steps.Count; i++)
+                        {
+                            var step = flow.Steps[i];
+                            var stepNumber = i + 1;
+                            <div class="d-flex gap-3 mb-3">
+                                <MudChip T="string" Size="Size.Small" Color="Color.Primary">@stepNumber</MudChip>
+                                <div>
+                                    <MudText Typo="Typo.subtitle2">@step.Title</MudText>
+                                    <MudText Typo="Typo.body2">@step.Detail</MudText>
+                                </div>
+                            </div>
+                        }
+                    </MudPaper>
+                </MudItem>
+
+                <MudItem xs="12">
+                    <MudText Typo="Typo.subtitle1" Class="mb-2">@L["WatchOut"]</MudText>
+                    @foreach (var warning in flow.Warnings)
+                    {
+                        <MudAlert Severity="Severity.Warning" Class="mb-2">@warning</MudAlert>
+                    }
+                </MudItem>
+
+                <MudItem xs="12">
+                    <MudText Typo="Typo.subtitle1" Class="mb-2">@L["TechnicalReference"]</MudText>
+                    <MudPaper Outlined="true" Class="pa-4">
+                        @foreach (var line in flow.Technical)
+                        {
+                            <MudText Typo="Typo.body2" Class="mb-1">
+                                <code>@line</code>
+                            </MudText>
+                        }
+                    </MudPaper>
+                </MudItem>
+            </MudGrid>
+        </MudTabPanel>
+    }
+</MudTabs>
+
+@code {
+    private List<BreadcrumbItem> _breadcrumbs => new()
+    {
+        new BreadcrumbItem(L["Dashboard"], href: "/dashboard"),
+        new BreadcrumbItem(L["Documentation"], href: null, disabled: true),
+        new BreadcrumbItem(L["FrameworkFlowsTitle"], href: null, disabled: true),
+    };
+
+    protected override void OnInitialized() => L.OnChange += HandleLanguageChanged;
+
+    private string[] FlowOrder => new[]
+    {
+        L["Group"],
+        L["User"],
+        L["Role"],
+        L["Menus"],
+        L["Login"],
+        L["Parameter"],
+        L["MakerApproval"],
+        L["Password"],
+    };
+
+    private void HandleLanguageChanged() => InvokeAsync(StateHasChanged);
+
+    public void Dispose() => L.OnChange -= HandleLanguageChanged;
+}
