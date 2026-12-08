@@ -45,7 +45,7 @@ internal static class UiStrings
                 ["Back"] = "Back",
                 ["BackToSignIn"] = "Back to Sign In",
                 ["BrandLogo"] = "Brand logo",
-                ["BuiltOnBedrock"] = "Built on bedrock",
+                ["BuiltOnBedrock"] = "Kulla ERP",
                 ["Business"] = "Business",
                 ["BusinessReadyFoundation"] = "Business-ready foundation",
                 ["BusinessTabSnap"] = "Business Tab Snap",
