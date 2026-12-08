@@ -1,4 +1,5 @@
 @inherits LayoutComponentBase
+@using Kulla.Shared.Theme
 @inject LanguageService L
 @inject ITokenStorage TokenStorage
 @inject NavigationManager Navigation
@@ -7,36 +8,66 @@
 
 <div class="kulla-workspace">
     <SessionSync />
-    <header class="kulla-ws-header">
-        <div class="kulla-ws-brand">
-            <svg width="34" height="34" viewBox="0 0 40 40" role="img" aria-label="Logo Kulla">
-                <rect width="10" height="40" rx="2" fill="#1F4D3A"/>
-                <rect x="14" y="15" width="12" height="10" rx="2" fill="#D13F25"/>
-                <rect x="28" y="4" width="12" height="10" rx="2" fill="#1F4D3A"/>
-                <rect x="28" y="26" width="12" height="10" rx="2" fill="#1F4D3A"/>
-            </svg>
-            <span class="kulla-ws-wordmark">kulla</span>
+
+    <ProcessOverlay />
+    <MudAppBar Elevation="1" Class="app-topbar">
+        <div class="app-brand" title="@BrandName">
+            <img src="/images/branding/app-logo.png" class="app-brand-icon" alt="" />
+            <MudText Typo="Typo.h6" Class="app-brand-text">@BrandName</MudText>
         </div>
 
+        <MudSpacer />
 
-
-        <AuthorizeView Context="auth">
-            <MudMenu class="kulla-ws-profile" EndIcon="@Icons.Material.Filled.KeyboardArrowDown"
-                     IconColor="Color.Inherit" ActivationOrigin="Origin.CenterBottom">
-                <ActivatorContent>
-                    <MudButton Class="kulla-ws-avatar-btn" Variant="Variant.Text" DropShadow="false">
-                        <span class="kulla-ws-avatar">@((auth.User.Identity?.Name ?? "U").Substring(0, 1).ToUpperInvariant())</span>
-                        <span class="kulla-ws-username">@auth.User.Identity?.Name</span>
-                    </MudButton>
-                </ActivatorContent>
-                <ChildContent>
-                    <MudText Class="px-4 py-2" Typo="Typo.subtitle2">@auth.User.Identity?.Name</MudText>
-                    <MudDivider />
-                    <MudMenuItem OnClick="LogoutAsync">@L["Logout"]</MudMenuItem>
-                </ChildContent>
-            </MudMenu>
-        </AuthorizeView>
-    </header>
+        <MudIconButton Icon="@(_isDarkMode ? Icons.Material.Filled.LightMode : Icons.Material.Filled.DarkMode)"
+                       Color="Color.Inherit"
+                       aria-label="@(_isDarkMode ? L["LightMode"] : L["DarkMode"])"
+                       OnClick="@(_ => ToggleDarkMode())" />
+        <MudMenu>
+            <ActivatorContent Context="paletteMenu">
+                <MudIconButton Icon="@Icons.Material.Filled.Palette"
+                               Color="Color.Inherit"
+                               aria-label="@L["ColorPalette"]"
+                               title="@L["ColorPalette"]"
+                               OnClick="@(_ => paletteMenu.ToggleAsync())" />
+            </ActivatorContent>
+            <ChildContent>
+                @foreach (var palette in ThemeCatalog.Palettes)
+                {
+                    <MudMenuItem OnClick="@(() => ChangePaletteAsync(palette.Id))">
+                        <span class="palette-menu-item">
+                            <span class="palette-swatch palette-swatch-@palette.Id"></span>
+                            <span>@palette.Label</span>
+                        </span>
+                    </MudMenuItem>
+                }
+            </ChildContent>
+        </MudMenu>
+        <MudButton Variant="Variant.Outlined"
+                   Color="Color.Inherit"
+                   Class="app-language-toggle"
+                   aria-label="@L.ToggleAriaLabel"
+                   title="@L.ToggleTitle"
+                   OnClick="@(_ => ToggleLanguageAsync())">@L.ToggleLabel</MudButton>
+        <MudIconButton Icon="@Icons.Material.Filled.Brush"
+                       Color="Color.Inherit"
+                       aria-label="@(ThemeService.IsNeoBrutalism ? L["UseDefaultStyle"] : L["UseNeoBrutalism"])"
+                       title="@(ThemeService.IsNeoBrutalism ? L["DefaultStyle"] : L["NeoBrutalism"])"
+                       OnClick="@(_ => ToggleNeoBrutalismAsync())" />
+        <MudMenu>
+            <ActivatorContent Context="accountMenu">
+                <button type="button"
+                        class="app-user-avatar"
+                        aria-label="@L["AccountMenu"]"
+                        @onclick:stopPropagation="true"
+                        @onclick="@(_ => accountMenu.ToggleAsync())">
+                    <img src="/images/branding/user-avatar.png" alt="" />
+                </button>
+            </ActivatorContent>
+            <ChildContent>
+                <MudMenuItem OnClick="@(_ => LogoutAsync())">@L["Logout"]</MudMenuItem>
+            </ChildContent>
+        </MudMenu>
+    </MudAppBar>
 
     <main class="kulla-ws-body">
         @Body
@@ -44,15 +75,39 @@
 </div>
 
 @code {
+    private const string BrandName = "Kulla";
+    private bool _isDarkMode;
+
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         if (firstRender)
         {
             await ThemeService.InitializeAsync();
             await L.InitializeAsync();
+            _isDarkMode = ThemeService.IsDarkMode;
             // Matikan overlay transisi login (App.razor) saat Workspace sudah tampil.
             await Motion.EndRouteTransitionAsync();
         }
+    }
+
+    private async Task ToggleDarkMode()
+    {
+        _isDarkMode = !_isDarkMode;
+        await ThemeService.SetDarkModeAsync(_isDarkMode);
+    }
+
+    private async Task ToggleLanguageAsync() => await L.ToggleAsync();
+
+    private async Task ToggleNeoBrutalismAsync()
+    {
+        await ThemeService.ToggleStyleAsync();
+        StateHasChanged();
+    }
+
+    private async Task ChangePaletteAsync(string paletteId)
+    {
+        await ThemeService.SetPaletteAsync(paletteId);
+        StateHasChanged();
     }
 
     private async Task LogoutAsync()
