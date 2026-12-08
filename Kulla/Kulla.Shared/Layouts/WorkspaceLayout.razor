@@ -5,12 +5,17 @@
 @inject NavigationManager Navigation
 @inject ThemePreferenceService ThemeService
 @inject MotionService Motion
+@inject AuthService AuthService
+@inject INotifyAuthenticationState AuthStateNotifier
+
+<MudThemeProvider Theme="ThemeService.GetTheme(_isDarkMode)" @bind-IsDarkMode="_isDarkMode" />
 
 <div class="kulla-workspace">
     <SessionSync />
 
     <ProcessOverlay />
-    <MudAppBar Elevation="1" Class="app-topbar">
+
+    <MudAppBar Elevation="1" Class="app-topbar" Fixed="false">
         <div class="app-brand" title="@BrandName">
             <img src="/images/branding/app-logo.png" class="app-brand-icon" alt="" />
             <MudText Typo="Typo.h6" Class="app-brand-text">@BrandName</MudText>
@@ -69,9 +74,9 @@
         </MudMenu>
     </MudAppBar>
 
-    <main class="kulla-ws-body">
-        @Body
-    </main>
+    <MudMainContent class="kulla-ws-body">      
+            @Body
+    </MudMainContent>
 </div>
 
 @code {
@@ -112,7 +117,9 @@
 
     private async Task LogoutAsync()
     {
-        await TokenStorage.RemoveTokensAsync();
-        Navigation.NavigateTo("/login", true);
+        var refreshToken = await TokenStorage.GetRefreshTokenAsync();
+        await AuthService.LogoutAsync(refreshToken);
+        AuthStateNotifier.NotifyUserLogout();
+        Navigation.NavigateTo("/", true);
     }
 }

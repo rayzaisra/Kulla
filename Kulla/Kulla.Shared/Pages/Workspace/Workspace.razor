@@ -6,6 +6,8 @@
 @inject NavigationManager Navigation
 @using Kulla.Shared.Components.Workspace
 
+
+<div class="kulla-ws-spacer kulla-ws-spacer-top" aria-hidden="true"></div>
 <AuthorizeView>
     <div class="kulla-ws-hero">
         <h1 class="kulla-ws-hero-title">@string.Format(L["WorkspaceWelcome"], context.User.Identity?.Name ?? "User")</h1>
@@ -13,7 +15,8 @@
     </div>
 </AuthorizeView>
 
-<div class="kulla-ws-carousel" role="region" aria-label="@L["Workspace"]">
+<MudContainer MaxWidth="MaxWidth.False" Class="app-main-container">
+    <div class="kulla-ws-carousel" role="region" aria-label="@L["Workspace"]">
     @if (_loading)
     {
         <div class="kulla-ws-skeleton" aria-live="polite">
@@ -62,6 +65,9 @@
                    StartIcon="@Icons.Material.Filled.ChevronRight" aria-label="Next" />
     }
 </div>
+</MudContainer>
+<div class="kulla-ws-spacer kulla-ws-spacer-bottom" aria-hidden="true"></div>
+
 
 @code {
     private const int PageSize = 4;

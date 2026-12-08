@@ -3447,13 +3447,16 @@ body { font-family: var(--kulla-font-body, inherit); }
    tidak mereferensikan bundle .scp.css dari Razor Class Library
    ============================================================ */
 /* ---- WorkspaceLayout.razor.css ---- */
-.kulla-workspace { min-height: 100vh; background: var(--app-bg, #f9f9ff); }
+.kulla-workspace { min-height: 100vh; display: flex; flex-direction: column; background: var(--app-bg, #f9f9ff); }
 
 
 
 
 
-.kulla-ws-body { padding: 32px 24px; display: flex; flex-direction: column; align-items: center; gap: 40px; }
+.kulla-ws-body { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; align-items: center; padding: 0 24px; }
+.kulla-ws-spacer { flex: 1 1 0; min-height: 0; }
+.kulla-ws-spacer-bottom { flex: 3 1 0; }
+.kulla-ws-body .app-main-container { width: 100%; }
 
 
 /* ---- Workspace.razor.css ---- */
@@ -3526,7 +3529,7 @@ body { font-family: var(--kulla-font-body, inherit); }
     .kulla-ws-skeleton-card { animation: none; }
 }
 
-.kulla-ws-hero { text-align: center; margin: 0 0 8px; }
+.kulla-ws-hero { text-align: center; margin: 0 0 clamp(24px, 4vh, 56px); }
 .kulla-ws-hero h1 { margin: 0; font-size: 32px; font-weight: 600; color: var(--app-text-strong, #1F2328); }
 .kulla-ws-hero p { margin: 8px 0 0; color: var(--app-muted, #5A5E65); font-size: 14px; }
 
