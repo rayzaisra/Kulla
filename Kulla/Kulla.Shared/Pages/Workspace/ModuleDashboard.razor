@@ -3,6 +3,7 @@
 @inject AuthService Auth
 @inject LanguageService L
 @inject NavigationManager Navigation
+@inject IJSRuntime JS
 
 @if (_denied)
 {
@@ -10,8 +11,8 @@
         <MudIcon Icon="@Icons.Material.Filled.Lock" Size="Size.Large" Class="kulla-ad-icon" />
         <h2>@L["AccessDenied"]</h2>
         <p>@(_code == "MODULE_NOT_FOUND" ? L["ModuleNotFound"] : L["AccessDeniedNoAccess"])</p>
-        <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="BackToWorkspaceAsync">
-            @L["BackToWorkspace"]
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="CloseTabAsync">
+            @L["CloseTab"]
         </MudButton>
     </div>
 }
@@ -37,9 +38,12 @@ else
         }
     }
 
-    private async Task BackToWorkspaceAsync()
+    // WSP-004: coba tutup tab. Browser hanya mengizinkan window.close() untuk tab
+    // yang dibuka script/punya opener; tab kartu modul memakai rel="noopener"
+    // (kebijakan keamanan WSP-007) sehingga close bisa ditolak — fallback:
+    // kembali ke Workspace di tab ini.
+    private async Task CloseTabAsync()
     {
-        Navigation.NavigateTo("/workspace");
-        await Task.CompletedTask;
+        await JS.InvokeVoidAsync("eval", "window.close(); setTimeout(function(){ if(!window.closed){ window.location.href = '/workspace'; } }, 150);");
     }
 }
