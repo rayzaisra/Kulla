@@ -2,6 +2,8 @@
 @inject LanguageService L
 @inject ITokenStorage TokenStorage
 @inject NavigationManager Navigation
+@inject ThemePreferenceService ThemeService
+@inject MotionService Motion
 
 <div class="kulla-workspace">
     <SessionSync />
@@ -42,6 +44,17 @@
 </div>
 
 @code {
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            await ThemeService.InitializeAsync();
+            await L.InitializeAsync();
+            // Matikan overlay transisi login (App.razor) saat Workspace sudah tampil.
+            await Motion.EndRouteTransitionAsync();
+        }
+    }
+
     private async Task LogoutAsync()
     {
         await TokenStorage.RemoveTokensAsync();
