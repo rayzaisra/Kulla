@@ -729,7 +729,7 @@ else
             await TokenStorage.SetRememberMeAsync(_loginModel.RememberMe);
             await TokenStorage.SetAccessTokenAsync(response.AccessToken);
             await TokenStorage.SetRefreshTokenAsync(response.RefreshToken);
-            AuthStateNotifier.NotifyUserLogin(response.User.UserId);
+            AuthStateNotifier.NotifyUserLogin(response.User.UserId, response.User.FullName);
 
             if (response.UrlDestination == "changepassword")
             {

@@ -64,9 +64,15 @@ public class JwtAuthStateProvider : AuthenticationStateProvider, INotifyAuthenti
         }
     }
 
-    public void NotifyUserLogin(string userId)
+    public void NotifyUserLogin(string userId, string? displayName = null)
     {
-        var identity = new ClaimsIdentity(new[] { new Claim(ClaimTypes.NameIdentifier, userId) }, "jwt");
+        var claims = new List<Claim> { new(ClaimTypes.NameIdentifier, userId) };
+        if (!string.IsNullOrWhiteSpace(displayName))
+        {
+            claims.Add(new Claim(ClaimTypes.Name, displayName));
+        }
+
+        var identity = new ClaimsIdentity(claims, "jwt", ClaimTypes.Name, ClaimTypes.Role);
         NotifyAuthenticationStateChanged(Task.FromResult(new AuthenticationState(new ClaimsPrincipal(identity))));
     }
 

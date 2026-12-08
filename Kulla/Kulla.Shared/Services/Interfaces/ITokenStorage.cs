@@ -12,6 +12,6 @@ public interface ITokenStorage
 
 public interface INotifyAuthenticationState
 {
-    void NotifyUserLogin(string userId);
+    void NotifyUserLogin(string userId, string? displayName = null);
     void NotifyUserLogout();
 }
