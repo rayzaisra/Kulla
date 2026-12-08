@@ -22,7 +22,7 @@ public static class ModuleSeeder
         ("mod-hris", "HRIS", "Human Resource", "Badge",              "/hris/dashboard",   7),
         ("mod-doc",  "DOC",  "Document",       "Description",        "/doc/dashboard",    8),
         ("mod-adm",  "ADM",  "Administration", "AdminPanelSettings", "/adm/dashboard",    9),
-        ("mod-set",  "SET",  "Setting",        "Settings",           "/setting/dashboard", 10),
+        ("mod-set",  "SET",  "Setting",        "Settings",           "/set/dashboard", 10),
     ];
 
     public static async Task SeedAsync(KullaDbContext context, CancellationToken cancellationToken = default)

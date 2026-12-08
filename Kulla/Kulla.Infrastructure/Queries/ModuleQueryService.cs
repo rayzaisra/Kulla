@@ -47,7 +47,7 @@ public class ModuleQueryService : IModuleQueryService
                 ModuleCode = "SET",
                 ModuleName = "Setting",
                 ModuleIcon = "Settings",
-                ModuleUrl = "/setting/dashboard",
+                ModuleUrl = "/set/dashboard",
                 Order = 10,
             });
         }

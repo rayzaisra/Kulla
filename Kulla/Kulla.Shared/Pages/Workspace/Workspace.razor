@@ -42,7 +42,6 @@
             <div class="kulla-ws-empty-brick"></div>
             <h2>@L["NoModulesAssigned"]</h2>
             <p>@L["NoModulesAssignedHint"]</p>
-            <MudButton Variant="Variant.Outlined" OnClick="LogoutAsync">@L["Logout"]</MudButton>
         </div>
     }
     else
@@ -111,8 +110,5 @@
         await Task.CompletedTask;
     }
 
-    private async Task LogoutAsync()
-    {
-        Navigation.NavigateTo("/login", true);
-    }
+
 }

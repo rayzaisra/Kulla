@@ -10,7 +10,6 @@
         <MudIcon Icon="@Icons.Material.Filled.Lock" Size="Size.Large" Class="kulla-ad-icon" />
         <h2>@L["AccessDenied"]</h2>
         <p>@(_code == "MODULE_NOT_FOUND" ? L["ModuleNotFound"] : L["AccessDeniedNoAccess"])</p>
-        <p class="kulla-ad-code">@_code</p>
         <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="BackToWorkspaceAsync">
             @L["BackToWorkspace"]
         </MudButton>

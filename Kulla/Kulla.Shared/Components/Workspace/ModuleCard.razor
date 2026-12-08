@@ -1,7 +1,8 @@
+@using Kulla.Shared.Utils
+
 <a class="kulla-module-card" href="@Url" target="_blank" rel="noopener" aria-label="@Name">
-    <MudIcon Icon="@($"Material.Filled.{Icon}")" Size="Size.Large" Class="kulla-module-card-icon" />
+    <MudIcon Icon="@MenuIconResolver.GetIcon(Icon)" Class="kulla-module-card-icon" Size="Size.Large" />
     <span class="kulla-module-card-label">@Name</span>
-    <span class="kulla-module-card-hint">@Code</span>
 </a>
 
 @code {
